@@ -1,5 +1,6 @@
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Python<->JS is an untyped string seam, see CLAUDE.md
-export type Pyodide = any;
+import type { PyodideInterface } from "pyodide";
+
+export type Pyodide = PyodideInterface;
 
 // Self-hosted by scripts/vendor-pyodide.mjs (runs before dev/build).
 const PYODIDE_BASE = "/pyodide/";

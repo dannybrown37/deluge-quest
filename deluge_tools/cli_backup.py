@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
+from typing import TypedDict, Unpack
 
 from deluge_tools.filesync import dir_size, format_size, sync_tree
 
@@ -46,14 +48,14 @@ def _require_repo(card_dir: Path) -> None:
         sys.exit(1)
 
 
-def _is_wsl() -> bool:
+def is_wsl() -> bool:
     try:
         return "microsoft" in Path("/proc/version").read_text().lower()
     except OSError:
         return False
 
 
-def _mount_needs_help(mount: Path) -> bool:
+def mount_needs_help(mount: Path) -> bool:
     """True if mount point exists as a name but is inaccessible or empty."""
     try:
         if mount.is_dir() and any(mount.iterdir()):
@@ -67,11 +69,11 @@ def _mount_needs_help(mount: Path) -> bool:
         return False
 
 
-def _ensure_mount(mount: Path, drive: str) -> None:
+def ensure_mount(mount: Path, drive: str) -> None:
     """On WSL, try to mount the Windows drive if the mount point is empty."""
-    if not _is_wsl():
+    if not is_wsl():
         return
-    if not _mount_needs_help(mount):
+    if not mount_needs_help(mount):
         return
     print(f"WSL detected — mounting {drive} to {mount} (may need your password)...")
     result = subprocess.run(["sudo", "mount", "-t", "drvfs", drive, str(mount)])
@@ -82,7 +84,7 @@ def _ensure_mount(mount: Path, drive: str) -> None:
         )
 
 
-def _has_rsync() -> bool:
+def has_rsync() -> bool:
     try:
         subprocess.run(["rsync", "--version"], capture_output=True, check=True)
         return True
@@ -90,7 +92,7 @@ def _has_rsync() -> bool:
         return False
 
 
-def _has_du() -> bool:
+def has_du() -> bool:
     try:
         subprocess.run(["du", "--version"], capture_output=True, check=False)
         return True
@@ -98,7 +100,15 @@ def _has_du() -> bool:
         return False
 
 
-def _run(cmd: list[str], *, cwd: Path | None = None, **kwargs) -> subprocess.CompletedProcess:
+class RunOptions(TypedDict, total=False):
+    check: bool
+    capture_output: bool
+    text: bool
+
+
+def _run(
+    cmd: list[str], *, cwd: Path | None = None, **kwargs: Unpack[RunOptions]
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, cwd=cwd, **kwargs)
 
 
@@ -120,9 +130,9 @@ def cmd_log(args: argparse.Namespace) -> None:
     _run(["git", "log", "--oneline", "--graph", "-20"], cwd=card_dir, check=False)
 
 
-def _get_dir_size(path: Path, excludes: list[str] | None = None) -> str:
+def get_dir_size(path: Path, excludes: list[str] | None = None) -> str:
     excludes = excludes or []
-    if _has_du():
+    if has_du():
         args = ["du", "-sh"]
         for ex in excludes:
             args.append(f"--exclude={ex}")
@@ -136,10 +146,10 @@ def cmd_size(args: argparse.Namespace) -> None:
     card_dir = _card_dir()
     _require_repo(card_dir)
 
-    tree_size = _get_dir_size(card_dir, excludes=[".git", ".xml-remote"])
+    tree_size = get_dir_size(card_dir, excludes=[".git", ".xml-remote"])
     print(f"Working tree: {tree_size}")
 
-    git_size = _get_dir_size(card_dir / ".git")
+    git_size = get_dir_size(card_dir / ".git")
     print(f"Git objects:  {git_size}")
 
     commits = _run(
@@ -153,7 +163,7 @@ def cmd_size(args: argparse.Namespace) -> None:
 
     xml_remote = card_dir / ".xml-remote" / ".git"
     if xml_remote.is_dir():
-        remote_size = _get_dir_size(xml_remote)
+        remote_size = get_dir_size(xml_remote)
         remote_commits = _run(
             ["git", "rev-list", "--count", "HEAD"],
             cwd=card_dir / ".xml-remote",
@@ -180,7 +190,7 @@ def cmd_init(args: argparse.Namespace) -> None:
     print(f"Copying {source} → {card_dir} ...")
     card_dir.mkdir(parents=True, exist_ok=True)
 
-    if _has_rsync():
+    if has_rsync():
         _run(["rsync", "-a", f"{source}/", f"{card_dir}/"], check=True)
     else:
         sync_tree(source, card_dir)
@@ -197,7 +207,7 @@ def cmd_init(args: argparse.Namespace) -> None:
         text=True,
         check=False,
     )
-    tree_size = _get_dir_size(card_dir, excludes=[".git"])
+    tree_size = get_dir_size(card_dir, excludes=[".git"])
     print(f"Card repo initialized at {card_dir} ({commits.stdout.strip()} commit, {tree_size})")
 
 
@@ -206,7 +216,7 @@ def cmd_sync(args: argparse.Namespace) -> None:
     _require_repo(card_dir)
 
     mount = _card_mount()
-    _ensure_mount(mount, _card_drive())
+    ensure_mount(mount, _card_drive())
     try:
         found = mount.is_dir() and any(mount.iterdir())
     except OSError:
@@ -216,7 +226,7 @@ def cmd_sync(args: argparse.Namespace) -> None:
         print("Set DELUGE_CARD_MOUNT or plug in the card", file=sys.stderr)
         sys.exit(1)
 
-    if _has_rsync():
+    if has_rsync():
         excludes = [f"--exclude={p}" for p in CARD_ONLY_EXCLUDES]
 
         if args.go:
@@ -277,7 +287,7 @@ def cmd_sync(args: argparse.Namespace) -> None:
             print("\nRun 'deluge-backup sync --go' to apply")
 
 
-def _format_change(status: str, f1: str, f2: str, prefix: str = "") -> str:
+def format_change(status: str, f1: str, f2: str, prefix: str = "") -> str:
     verb_map = {"A": "Added", "D": "Deleted", "M": "Modified", "R": "Renamed", "C": "Copied"}
     verb = verb_map.get(status[0], status)
     if prefix:
@@ -292,7 +302,7 @@ def _format_change(status: str, f1: str, f2: str, prefix: str = "") -> str:
     return f"{lead}{verb} `{f1}`"
 
 
-def _build_changelog_entry(changes_output: str, msg: str) -> str:
+def build_changelog_entry(changes_output: str, msg: str) -> str:
     lines = [line for line in changes_output.strip().splitlines() if line.strip()]
     count = len(lines)
     date_str = datetime.now().strftime("%Y-%m-%d")
@@ -305,7 +315,7 @@ def _build_changelog_entry(changes_output: str, msg: str) -> str:
             status = cols[0]
             f1 = cols[1] if len(cols) > 1 else ""
             f2 = cols[2] if len(cols) > 2 else ""
-            parts.append(_format_change(status, f1, f2))
+            parts.append(format_change(status, f1, f2))
     else:
         parts.append(f"- {count} files changed (too many to list individually)")
 
@@ -319,27 +329,27 @@ def _build_changelog_entry(changes_output: str, msg: str) -> str:
             status = cols[0]
             f1 = cols[1] if len(cols) > 1 else ""
             f2 = cols[2] if len(cols) > 2 else ""
-            parts.append(_format_change(status, f1, f2, "SAMPLES/"))
+            parts.append(format_change(status, f1, f2, "SAMPLES/"))
     else:
         parts.append("- No sample changes.")
 
     return "\n".join(parts)
 
 
-def _read_text(path: Path) -> str:
+def read_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
         return path.read_text(encoding="cp1252")
 
 
-def _append_changelog_entry(readme: Path, entry: str, header: str) -> None:
+def append_changelog_entry(readme: Path, entry: str, header: str) -> None:
     """Append `entry` under the `## Changelog` heading, creating the file if needed.
 
     Never overwrites existing changelog content — history only grows.
     """
-    if readme.exists() and "## Changelog" in _read_text(readme):
-        text = _read_text(readme)
+    if readme.exists() and "## Changelog" in read_text(readme):
+        text = read_text(readme)
         text = text.replace("## Changelog\n", f"## Changelog\n\n{entry}\n", 1)
         readme.write_text(text, encoding="utf-8")
     elif readme.exists():
@@ -409,8 +419,8 @@ def cmd_commit(args: argparse.Namespace) -> None:
         check=False,
     )
 
-    entry = _build_changelog_entry(changes.stdout, msg)
-    _append_changelog_entry(readme, entry, header="# Deluge Card Backup")
+    entry = build_changelog_entry(changes.stdout, msg)
+    append_changelog_entry(readme, entry, header="# Deluge Card Backup")
 
     _run(["git", "add", "README.md"], cwd=card_dir, check=True)
     _run(["git", "status", "--short"], cwd=card_dir, check=False)
@@ -478,7 +488,7 @@ def cmd_remote_init(args: argparse.Namespace) -> None:
     _run(["git", "config", "core.fileMode", "false"], cwd=remote_dir, check=True)
     _run(["git", "remote", "add", "origin", args.url], cwd=remote_dir, check=True)
 
-    if _has_rsync():
+    if has_rsync():
         _run(
             [
                 "rsync",
@@ -508,8 +518,8 @@ def cmd_remote_init(args: argparse.Namespace) -> None:
         text=True,
         check=False,
     )
-    entry = _build_changelog_entry(changes.stdout, "Initial XML snapshot")
-    _append_changelog_entry(remote_dir / "README.md", entry, header="# Deluge Card XML Backup")
+    entry = build_changelog_entry(changes.stdout, "Initial XML snapshot")
+    append_changelog_entry(remote_dir / "README.md", entry, header="# Deluge Card XML Backup")
     _run(["git", "add", "README.md"], cwd=remote_dir, check=True)
 
     _run(["git", "commit", "-m", "Initial XML snapshot"], cwd=remote_dir, check=True)
@@ -520,7 +530,7 @@ def cmd_remote_init(args: argparse.Namespace) -> None:
     print("XML remote initialized — use 'deluge-backup push' to sync and push")
 
 
-def _remote_url_to_web(url: str) -> str:
+def remote_url_to_web(url: str) -> str:
     url = url.strip()
     if url.startswith("git@"):
         host, _, path = url.partition(":")
@@ -531,14 +541,14 @@ def _remote_url_to_web(url: str) -> str:
     return url
 
 
-_SAFE_URL_RE = __import__("re").compile(r"^https?://[^\x00-\x1f\"&|;<>]+$")
+_SAFE_URL_RE = re.compile(r"^https?://[^\x00-\x1f\"&|;<>]+$")
 
 
-def _open_browser(url: str) -> None:
+def open_browser(url: str) -> None:
     if not _SAFE_URL_RE.match(url):
-        print(f"error: refusing to open suspicious URL: {url}", file=__import__("sys").stderr)
+        print(f"error: refusing to open suspicious URL: {url}", file=sys.stderr)
         return
-    if _is_wsl():
+    if is_wsl():
         subprocess.run(["cmd.exe", "/c", "start", "", url], check=False)
     else:
         import webbrowser
@@ -569,9 +579,9 @@ def cmd_open(args: argparse.Namespace) -> None:
         print("error: no remote URL configured", file=sys.stderr)
         sys.exit(1)
 
-    web_url = _remote_url_to_web(result.stdout.strip())
+    web_url = remote_url_to_web(result.stdout.strip())
     print(f"Opening {web_url} ...")
-    _open_browser(web_url)
+    open_browser(web_url)
 
 
 def cmd_push(args: argparse.Namespace) -> None:
@@ -586,7 +596,7 @@ def cmd_push(args: argparse.Namespace) -> None:
         )
         sys.exit(1)
 
-    if _has_rsync():
+    if has_rsync():
         _run(
             [
                 "rsync",
@@ -629,8 +639,8 @@ def cmd_push(args: argparse.Namespace) -> None:
         text=True,
         check=False,
     )
-    entry = _build_changelog_entry(changes.stdout, commit_msg)
-    _append_changelog_entry(remote_dir / "README.md", entry, header="# Deluge Card XML Backup")
+    entry = build_changelog_entry(changes.stdout, commit_msg)
+    append_changelog_entry(remote_dir / "README.md", entry, header="# Deluge Card XML Backup")
     _run(["git", "add", "README.md"], cwd=remote_dir, check=True)
 
     _run(["git", "status", "--short"], cwd=remote_dir, check=False)

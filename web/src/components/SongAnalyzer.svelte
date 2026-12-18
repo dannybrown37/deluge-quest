@@ -9,6 +9,7 @@ import {
   setChannelLabel,
 } from "../lib/channelLabels";
 import { DEMO_SONGS, fetchAllDemoXmls } from "../lib/demoSong";
+import { errorMessage, isAbortError } from "../lib/errors";
 import {
   analyzeStats,
   convertToMusicXML,
@@ -526,10 +527,10 @@ async function openFolderWithAccess() {
 
     adoptCardStore();
     await processFromCardStore();
-  } catch (e: any) {
-    if (e?.name !== "AbortError") {
+  } catch (e) {
+    if (!isAbortError(e)) {
       status = "error";
-      errorMsg = e.message || "Failed to open folder";
+      errorMsg = errorMessage(e, "Failed to open folder");
     }
   }
 }
@@ -567,9 +568,9 @@ async function processFromCardStore() {
     progressPct = 100;
     saveToSession();
     trackToolAction("stats", "analyze_card");
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Analysis failed";
+    errorMsg = errorMessage(e, "Analysis failed");
     trackToolAction("stats", "analyze_error");
   }
 }
@@ -601,7 +602,7 @@ async function deleteSong(filename: string) {
     filePaths = paths;
     cardStore.songXmls.delete(path);
     saveToSession();
-  } catch (e: any) {
+  } catch (e) {
     console.error(`Failed to delete ${filename}:`, e);
   } finally {
     const rm = new Set(deletingFiles);
@@ -662,9 +663,9 @@ async function processFiles(entries: DroppedFile[]) {
         xml: fileContents.get(e.file.name) ?? "",
       })),
     );
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Analysis failed";
+    errorMsg = errorMessage(e, "Analysis failed");
   }
 }
 
@@ -675,14 +676,13 @@ async function tryAdoptDroppedDirectoryHandle(
   items: DataTransferItemList,
 ): Promise<boolean> {
   const item = Array.from(items).find((i) => i.kind === "file");
-  const getAsFileSystemHandle = (item as any)?.getAsFileSystemHandle;
-  if (!item || typeof getAsFileSystemHandle !== "function") return false;
+  if (!item?.getAsFileSystemHandle) return false;
 
-  const handle = await getAsFileSystemHandle.call(item);
+  const handle = await item.getAsFileSystemHandle();
   if (handle?.kind !== "directory") return false;
 
   try {
-    await (handle as any).requestPermission?.({ mode: "readwrite" });
+    await handle.requestPermission?.({ mode: "readwrite" });
   } catch {}
 
   status = "indexing";
@@ -704,9 +704,9 @@ async function tryAdoptDroppedDirectoryHandle(
     }
     adoptCardStore();
     await processFromCardStore();
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Failed to read dropped folder";
+    errorMsg = errorMessage(e, "Failed to read dropped folder");
   }
   return true;
 }
@@ -736,7 +736,7 @@ async function handleDrop(e: DragEvent) {
   if (files?.length) {
     const entries = Array.from(files)
       .filter((f) => f.name.toLowerCase().endsWith(".xml"))
-      .map((f) => ({ file: f, path: (f as any).webkitRelativePath || f.name }));
+      .map((f) => ({ file: f, path: f.webkitRelativePath || f.name }));
     await processFiles(filterToSongsDir(entries));
   }
 }
@@ -765,9 +765,9 @@ async function loadDemo() {
     progressPct = 100;
     saveToSession();
     trackToolAction("stats", "analyze_drop");
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Failed to load example songs";
+    errorMsg = errorMessage(e, "Failed to load example songs");
   } finally {
     loadingDemo = false;
   }
@@ -788,7 +788,7 @@ function handleInputChange(e: Event) {
   if (!files?.length) return;
   const entries = Array.from(files)
     .filter((f) => f.name.toLowerCase().endsWith(".xml"))
-    .map((f) => ({ file: f, path: (f as any).webkitRelativePath || f.name }));
+    .map((f) => ({ file: f, path: f.webkitRelativePath || f.name }));
   processFiles(filterToSongsDir(entries));
 }
 
@@ -846,8 +846,8 @@ async function convertScore(filename: string) {
     convertedFiles = new Map(convertedFiles).set(filename, musicxml);
     trackToolAction("stats", "convert_score");
     downloadMusicXml(filename);
-  } catch (e: any) {
-    errorMsg = `Score conversion failed for ${filename}: ${e.message}`;
+  } catch (e) {
+    errorMsg = `Score conversion failed for ${filename}: ${errorMessage(e, "unknown error")}`;
   } finally {
     convertingFile = "";
   }

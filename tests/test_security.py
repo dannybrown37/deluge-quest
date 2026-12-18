@@ -11,7 +11,7 @@ from deluge_tools.bridges import (
     convert_to_musicxml,
     inspect_song_json,
 )
-from deluge_tools.cli_backup import _remote_url_to_web
+from deluge_tools.cli_backup import remote_url_to_web
 
 
 class TestBridgeRobustness:
@@ -56,9 +56,9 @@ class TestBridgeRobustness:
 
 
 class TestRemoteUrlSanitization:
-    """_remote_url_to_web must strip characters dangerous to cmd.exe /c start.
+    """remote_url_to_web must strip characters dangerous to cmd.exe /c start.
 
-    On WSL, _open_browser runs subprocess.run(["cmd.exe", "/c", "start", "", url]).
+    On WSL, open_browser runs subprocess.run(["cmd.exe", "/c", "start", "", url]).
     A URL containing " breaks Python's argument quoting; & is then interpreted
     by cmd.exe as a command separator, enabling arbitrary command execution.
     """
@@ -73,9 +73,9 @@ class TestRemoteUrlSanitization:
         ],
     )
     def test_dangerous_chars_stripped_or_rejected(self, url: str) -> None:
-        result = _remote_url_to_web(url)
+        result = remote_url_to_web(url)
         dangerous = any(c in result for c in '"&|')
         assert not dangerous, (
-            f"_remote_url_to_web passed through dangerous characters: {result!r}. "
+            f"remote_url_to_web passed through dangerous characters: {result!r}. "
             f"On WSL, this enables command injection via cmd.exe /c start."
         )

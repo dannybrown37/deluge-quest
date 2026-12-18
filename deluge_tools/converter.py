@@ -1,9 +1,16 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from typing import TYPE_CHECKING, Any
 
 from deluge_tools.musicxml_writer import MusicXMLWriter, PartData, snap_duration
 from deluge_tools.parser import Clip, ClipInstance, Instrument, Song
+
+if TYPE_CHECKING:
+    from fractions import Fraction
+
+    from music21.base import Music21Object
+    from music21.stream import Part, Score, Stream
 
 
 class NoArrangementError(Exception):
@@ -105,7 +112,7 @@ def _build_synth_part(
     if not by_pos:
         return None
 
-    events = []
+    events: list[tuple[int, int, list[int], int]] = []
     for pos in sorted(by_pos):
         notes = by_pos[pos]
         pitches = [n[0] for n in notes]
@@ -214,7 +221,11 @@ def song_to_musicxml(song: Song) -> str:
     return writer.to_xml()
 
 
-def song_to_score(song: Song):
+def _insert(target: Stream[Any], offset: Fraction | int, element: Music21Object) -> None:
+    target.insert(offset, element)  # pyright: ignore[reportUnknownMemberType] -- untyped in music21
+
+
+def song_to_score(song: Song) -> Score:
     """Build a music21 Score (for MIDI/Lilypond export)."""
     from fractions import Fraction
 
@@ -253,23 +264,23 @@ def song_to_score(song: Song):
                 )
                 iter_items.append((synth_inst, {clip.index: clip}))
 
-    parts = []
+    parts: list[Part] = []
     for inst, cb in iter_items:
         part = stream.Part()
         part.partName = inst.name or f"Instrument {inst.slot}"
 
         if inst.is_kit:
-            part.insert(0, instrument.Percussion())
-            part.insert(0, clef.PercussionClef())
+            _insert(part, 0, instrument.Percussion())
+            _insert(part, 0, clef.PercussionClef())
         else:
-            part.insert(0, instrument.Piano())
+            _insert(part, 0, instrument.Piano())
             pitch_name = _root_note_to_pitch_name(song.root_note)
             mode_tuple = tuple(song.mode_notes)
             mode_str, _ = MODE_TO_KEY_MODE.get(mode_tuple, ("minor", 0))
-            part.insert(0, key.Key(pitch_name, mode_str))
+            _insert(part, 0, key.Key(pitch_name, mode_str))
 
-        part.insert(0, tempo.MetronomeMark(number=song.bpm))
-        part.insert(0, meter.TimeSignature("4/4"))
+        _insert(part, 0, tempo.MetronomeMark(number=song.bpm))
+        _insert(part, 0, meter.TimeSignature("4/4"))
 
         by_pos: dict[int, list[tuple[int, int, int]]] = defaultdict(list)
         has_notes = False
@@ -287,14 +298,14 @@ def song_to_score(song: Song):
                     mn.lyric = name or "Drum"
                     mn.quarterLength = dur_ql
                     mn.volume.velocity = velocity
-                    part.insert(offset_ql, mn)
+                    _insert(part, offset_ql, mn)
                     has_notes = True
                 elif y is not None:
                     by_pos[abs_pos].append((y, velocity, length))
                     has_notes = True
 
         if not inst.is_kit and by_pos:
-            events = []
+            events: list[tuple[int, int, list[int], int]] = []
             for pos in sorted(by_pos):
                 notes_at = by_pos[pos]
                 pitches = [n[0] for n in notes_at]
@@ -316,21 +327,21 @@ def song_to_score(song: Song):
                     mn = note.Note(pitches[0])
                     mn.quarterLength = dur_ql
                     mn.volume.velocity = vel
-                    part.insert(offset_ql, mn)
+                    _insert(part, offset_ql, mn)
                 else:
                     ch = chord.Chord(pitches)
                     ch.quarterLength = dur_ql
                     ch.volume.velocity = vel
-                    part.insert(offset_ql, ch)
+                    _insert(part, offset_ql, ch)
 
         if not has_notes:
             continue
-        part.makeNotation(inPlace=True)
+        part.makeNotation(inPlace=True)  # pyright: ignore[reportUnknownMemberType] -- untyped in music21
         parts.append(part)
 
     score = stream.Score()
     score.metadata = metadata.Metadata()
     score.metadata.title = "Deluge Song"
     for part in parts:
-        score.insert(0, part)
+        _insert(score, 0, part)
     return score

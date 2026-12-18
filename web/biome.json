@@ -24,7 +24,7 @@
     "rules": {
       "preset": "recommended",
       "suspicious": {
-        "noExplicitAny": "off",
+        "noExplicitAny": "error",
         "noAssignInExpressions": "off"
       },
       "correctness": {

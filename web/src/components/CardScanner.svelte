@@ -8,6 +8,7 @@ import {
   removeChannelLabel,
   setChannelLabel,
 } from "../lib/channelLabels";
+import { errorMessage, isAbortError } from "../lib/errors";
 import { getOrCreateDir, moveToTrash, TRASH_DIR } from "../lib/softDelete";
 
 type State = "idle" | "indexing" | "processing" | "done" | "error";
@@ -306,15 +307,14 @@ async function scanCard(files: File[]) {
   const filesByPath = new Map<string, File>();
   let rootPrefix = "";
 
-  const firstPath =
-    files[0] && ((files[0] as any).webkitRelativePath as string);
+  const firstPath = files[0]?.webkitRelativePath;
   if (firstPath) {
     rootPrefix = firstPath.split("/")[0] + "/";
     cardName = firstPath.split("/")[0];
   }
 
   for (const f of files) {
-    const rel = ((f as any).webkitRelativePath as string) || f.name;
+    const rel = f.webkitRelativePath || f.name;
     if (isAppManagedPath(stripRootPrefix(rel, rootPrefix))) continue;
     filesByPath.set(rel, f);
   }
@@ -588,7 +588,7 @@ async function moveSample(samplePath: string) {
     moved.add(samplePath);
     movedFiles = moved;
     trackToolAction("manage", "delete_sample");
-  } catch (e: any) {
+  } catch (e) {
     console.error(`Failed to move ${samplePath}:`, e);
   } finally {
     const rm = new Set(movingFiles);
@@ -637,7 +637,7 @@ async function removeEmptyDirsUpTo(
       ? await getOrCreateDir(root, parentPath)
       : root;
 
-    const dirHandle: any = await parentHandle.getDirectoryHandle(name, {
+    const dirHandle = await parentHandle.getDirectoryHandle(name, {
       create: true,
     });
     let isEmpty = true;
@@ -704,7 +704,7 @@ async function moveSongToCategory(songPath: string, category: string) {
     const moved = new Map(movedSongs);
     moved.set(songPath, `→ ${destPath}`);
     movedSongs = moved;
-  } catch (e: any) {
+  } catch (e) {
     console.error(`Failed to move ${songPath}:`, e);
   } finally {
     const rm = new Set(movingSongs);
@@ -815,10 +815,10 @@ async function fixXmlFile(path: string) {
     const errs = new Map(xmlFixErrors);
     errs.delete(path);
     xmlFixErrors = errs;
-  } catch (e: any) {
+  } catch (e) {
     console.error(`Failed to fix ${path}:`, e);
     const errs = new Map(xmlFixErrors);
-    errs.set(path, e.message || "Fix failed");
+    errs.set(path, errorMessage(e, "Fix failed"));
     xmlFixErrors = errs;
   } finally {
     const rm = new Set(fixingXmlFiles);
@@ -864,10 +864,10 @@ function formatBytes(n: number): string {
 async function openDirectoryPicker() {
   try {
     await scanFromHandle();
-  } catch (e: any) {
-    if (e.name !== "AbortError") {
+  } catch (e) {
+    if (!isAbortError(e)) {
       status = "error";
-      errorMsg = e.message || "Failed to open directory";
+      errorMsg = errorMessage(e, "Failed to open directory");
     }
   }
 }
@@ -1241,6 +1241,11 @@ function collectAllFolderPaths(node: SampleFolderNode): string[] {
 }
 
 let sampleSearch: string = $state("");
+const SAMPLE_FILTERS = [
+  ["all", "All"],
+  ["referenced", "Referenced"],
+  ["unused", "Unused"],
+] as const;
 let sampleFilter: "all" | "referenced" | "unused" = $state("all");
 
 let filteredSamplePaths = $derived.by(() => {
@@ -1459,14 +1464,14 @@ async function playSample(samplePath: string) {
     <div class="list-section">
       <div class="list-tabs">
         {#each [
-          { id: "samples", label: `Sample Library (${report.totalSamples})` },
-          { id: "songs", label: `Songs (${filteredDelugeOnlySongs.length + filteredExternalSongs.length})` },
-          { id: "analysis", label: "Analysis" },
+          { id: "samples" as const, label: `Sample Library (${report.totalSamples})` },
+          { id: "songs" as const, label: `Songs (${filteredDelugeOnlySongs.length + filteredExternalSongs.length})` },
+          { id: "analysis" as const, label: "Analysis" },
         ] as tab}
           <button
             class="list-tab"
             class:list-tab--active={listCategory === tab.id}
-            onclick={() => { listCategory = tab.id as any; }}
+            onclick={() => { listCategory = tab.id; }}
           >{tab.label}</button>
         {/each}
       </div>
@@ -1485,12 +1490,12 @@ async function playSample(samplePath: string) {
               bind:value={sampleSearch}
             />
             <div class="sample-filter-btns">
-              {#each [["all", "All"], ["referenced", "Referenced"], ["unused", "Unused"]] as [val, label]}
+              {#each SAMPLE_FILTERS as [val, label]}
                 <button
                   class="btn btn-sm"
                   class:btn-secondary={sampleFilter !== val}
                   class:btn-primary={sampleFilter === val}
-                  onclick={() => { sampleFilter = val as any; }}
+                  onclick={() => { sampleFilter = val; }}
                 >{label}</button>
               {/each}
             </div>

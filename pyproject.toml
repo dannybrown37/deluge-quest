@@ -63,5 +63,5 @@ update_changelog_on_bump = true
 
 [tool.pyright]
 include = ["deluge_tools", "tests"]
-typeCheckingMode = "basic"
+typeCheckingMode = "strict"
 pythonVersion = "3.11"

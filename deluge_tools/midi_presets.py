@@ -91,7 +91,7 @@ def definition_xml(device: Device) -> str:
 
 def preset_xml(device: Device) -> str:
     validate(device)
-    knob_lines = []
+    knob_lines: list[str] = []
     for top, bottom in device.knobs:
         for cc in (bottom, top):  # firmware stores [mode*2 + 0] = bottom knob, +1 = top knob
             value = "none" if cc is None else str(cc)
@@ -119,7 +119,7 @@ def preset_xml(device: Device) -> str:
 
 
 def write_card(devices: list[Device], root: Path) -> list[Path]:
-    written = []
+    written: list[Path] = []
     for device in devices:
         for rel, text in (
             (device.definition_path, definition_xml(device)),
@@ -140,7 +140,7 @@ def explainer_html(devices: list[Device]) -> str:
             return '<div class="knob off"><b>—</b><span>unassigned</span></div>'
         return f'<div class="knob"><b>CC {cc}</b><span>{escape(labels[cc])}</span></div>'
 
-    cards = []
+    cards: list[str] = []
     for d in devices:
         rows = "".join(
             f'<div class="row"><div class="btn"><i></i>{escape(MOD_BUTTON_NAMES[i])}</div>'

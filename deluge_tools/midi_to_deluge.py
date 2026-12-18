@@ -27,7 +27,7 @@ SAMPLE_RATE = 44100
 def encode_note_data(notes: list[Note]) -> str:
     if not notes:
         return ""
-    chunks = []
+    chunks: list[bytes] = []
     for n in notes:
         chunks.append(
             struct.pack(">II", n.position, n.length) + bytes([n.velocity, n.lift_velocity])
@@ -38,7 +38,7 @@ def encode_note_data(notes: list[Note]) -> str:
 def encode_clip_instances(instances: list[ClipInstance]) -> str:
     if not instances:
         return ""
-    chunks = []
+    chunks: list[bytes] = []
     for ci in instances:
         chunks.append(struct.pack(">III", ci.position, ci.length, ci.clip_index))
     return "0x" + b"".join(chunks).hex().upper()
@@ -53,11 +53,11 @@ def bpm_to_timer_ticks(bpm: float) -> tuple[int, int]:
     return time_per_tick, fraction
 
 
-def _scale_tick(midi_tick: int, midi_tpb: int) -> int:
+def scale_tick(midi_tick: int, midi_tpb: int) -> int:
     return round(midi_tick * TICKS_PER_QUARTER / midi_tpb)
 
 
-def _ceil_to_bar(ticks: int) -> int:
+def ceil_to_bar(ticks: int) -> int:
     if ticks <= 0:
         return DELUGE_TICKS_PER_BAR
     return ((ticks + DELUGE_TICKS_PER_BAR - 1) // DELUGE_TICKS_PER_BAR) * DELUGE_TICKS_PER_BAR
@@ -78,18 +78,19 @@ def _extract_tracks(
 
         for msg in track:
             abs_time += msg.time
-            if msg.type == "set_tempo":
-                bpm = mido.tempo2bpm(msg.tempo)
+            if isinstance(msg, mido.MetaMessage):
+                if msg.type == "set_tempo":
+                    bpm = mido.tempo2bpm(msg.tempo)
             elif msg.type == "note_on" and msg.velocity > 0:
-                ch = getattr(msg, "channel", 0)
-                pending[(ch, msg.note)] = (_scale_tick(abs_time, mid.ticks_per_beat), msg.velocity)
+                ch = msg.channel
+                pending[(ch, msg.note)] = (scale_tick(abs_time, mid.ticks_per_beat), msg.velocity)
             elif msg.type in ("note_off", "note_on"):
-                ch = getattr(msg, "channel", 0)
+                ch = msg.channel
                 start_info = pending.pop((ch, msg.note), None)
                 if start_info is None:
                     continue
                 start_tick, vel = start_info
-                end_tick = _scale_tick(abs_time, mid.ticks_per_beat)
+                end_tick = scale_tick(abs_time, mid.ticks_per_beat)
                 length = max(end_tick - start_tick, 1)
                 channels[ch][msg.note].append(
                     Note(position=start_tick, length=length, velocity=vel, lift_velocity=64)
@@ -140,7 +141,7 @@ DEFAULT_SOUND_PARAMS = {
 }
 
 
-def _build_sound_params_element(tag: str = "soundParams") -> ET.Element:
+def build_sound_params_element(tag: str = "soundParams") -> ET.Element:
     el = ET.SubElement(ET.Element("_dummy"), tag)
     for k, v in DEFAULT_SOUND_PARAMS.items():
         el.set(k, v)
@@ -167,7 +168,7 @@ def _build_sound_params_element(tag: str = "soundParams") -> ET.Element:
     return el
 
 
-def _build_instrument_element(
+def build_instrument_element(
     slot: int,
     clip_instances_hex: str,
 ) -> ET.Element:
@@ -211,7 +212,7 @@ def _build_clip_element(
     clip.set("length", str(clip_length))
     clip.set("colourOffset", "0")
 
-    sp = _build_sound_params_element()
+    sp = build_sound_params_element()
     clip.append(sp)
 
     note_rows = ET.SubElement(clip, "noteRows")
@@ -264,7 +265,7 @@ def midi_to_deluge_xml(
         for pitch_notes in notes_by_pitch.values():
             for n in pitch_notes:
                 max_end = max(max_end, n.position + n.length)
-        clip_length = _ceil_to_bar(max_end)
+        clip_length = ceil_to_bar(max_end)
 
         ci = ClipInstance(
             position=0,
@@ -274,7 +275,7 @@ def midi_to_deluge_xml(
         ci_hex = encode_clip_instances([ci])
 
         slot = clip_idx
-        inst_el = _build_instrument_element(slot, ci_hex)
+        inst_el = build_instrument_element(slot, ci_hex)
         instruments_el.append(inst_el)
 
         clip_el = _build_clip_element(slot, clip_length, notes_by_pitch)

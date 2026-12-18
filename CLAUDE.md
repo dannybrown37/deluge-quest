@@ -142,6 +142,7 @@ per audio file for shareable song links.
 | `audioVisualizer.ts` | Canvas-based audio visualizer using `AnalyserNode` — frequency bars (gold/teal) when music plays, ambient wave when idle. Used on home page below the Deluge grid |
 | `homeAudio.ts` | Singleton `homeAudio` — the site-wide `<audio>` player + Web Audio FX chain (filter, reverb, delay, analyser), song list, MediaSession wiring. Shared by the home page, the mini-player in `BaseLayout`, and `/songs/[slug]`. Also emits the song analytics events |
 | `screenGuard.ts` | `shouldSyncScreen(state)` — decides whether the DelugeUI screen may revert to song info, or is currently claimed by a held knob value or a hovered pad |
+| `errors.ts` | `errorMessage(thrown, fallback)` and `isAbortError(thrown)` — narrow an `unknown` caught value without `any` |
 | `analytics.ts` | Vercel Web Analytics wrapper. `track()` (never throws), `trackToolVisit()`, `trackToolAction()`, plus pure `crossedMarks()`/`percentPlayed()` for listen milestones |
 | `demoSong.ts` | `DEMO_SONG`/`DEMO_SONGS` + `fetchDemoXml()` — bundled demo XMLs in `public/demo/`, used by `/preview`'s "try a demo" state |
 | `channelLabels.ts` | `getChannelLabels()`/setter, `localStorage`-backed custom names for MIDI/CV channel numbers |
@@ -375,5 +376,7 @@ No existing tool does Deluge → sheet music. Nearest peers:
 - `pytest` + `pytest.mark.parametrize` for tests.
 - `uv` for venv/package management; `just` for tasks.
 - No comments unless explaining a non-obvious "why".
-- TypeScript in `web/src/lib/` carries explicit types at module boundaries; Svelte components
-  are where untyped local state is tolerated.
+- Both type checks are strict: pyright (`typeCheckingMode = "strict"`) and svelte-check. biome
+  rejects `any`; catch blocks use `errorMessage()` / `isAbortError()` from `web/src/lib/errors.ts`.
+- `typings/mido/` is a hand-written stub (mido ships no types) — extend it when using more of mido.
+- TypeScript in `web/src/lib/` carries explicit types at module boundaries.

@@ -6,22 +6,22 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from deluge_tools.cli import _find_musescore, _open_in_musescore, main
+from deluge_tools.cli import find_musescore, main, open_in_musescore
 from deluge_tools.converter import NoArrangementError
 
 
 @dataclass
 class FakeSong:
     bpm: float = 120.0
-    instruments: list = field(default_factory=lambda: [1, 2])
-    clips: list = field(default_factory=lambda: [1])
+    instruments: list[int] = field(default_factory=lambda: [1, 2])
+    clips: list[int] = field(default_factory=lambda: [1])
     in_arrangement_view: bool = True
     root_note: int = 0
-    mode_notes: list = field(default_factory=lambda: [0, 2, 4, 5, 7, 9, 11])
+    mode_notes: list[int] = field(default_factory=lambda: [0, 2, 4, 5, 7, 9, 11])
 
 
 class FakePart:
-    def __init__(self, name: str, notes: list):
+    def __init__(self, name: str, notes: list[int]):
         self.partName = name
         self._notes = notes
 
@@ -54,7 +54,7 @@ def song_file(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def _patch_parse(request):
+def _patch_parse(request: pytest.FixtureRequest):
     if "no_parse_patch" in request.keywords:
         yield
         return
@@ -64,17 +64,15 @@ def _patch_parse(request):
 
 class TestFindMusescore:
     def test_finds_via_which(self):
-        with patch(
-            "shutil.which", side_effect=lambda name: "/usr/bin/mscore" if name == "mscore" else None
-        ):
-            assert _find_musescore() == "mscore"
+        with patch("shutil.which", side_effect={"mscore": "/usr/bin/mscore"}.get):
+            assert find_musescore() == "mscore"
 
     def test_finds_via_hardcoded_path(self):
         with (
             patch("shutil.which", return_value=None),
             patch.object(Path, "exists", return_value=True),
         ):
-            result = _find_musescore()
+            result = find_musescore()
         assert result == "/mnt/c/Program Files/MuseScore 4/bin/MuseScore4.exe"
 
     def test_returns_none_when_not_found(self):
@@ -82,24 +80,24 @@ class TestFindMusescore:
             patch("shutil.which", return_value=None),
             patch.object(Path, "exists", return_value=False),
         ):
-            assert _find_musescore() is None
+            assert find_musescore() is None
 
 
 class TestOpenInMusescore:
     def test_returns_false_when_not_found(self, tmp_path: Path):
         out = tmp_path / "out.musicxml"
         out.write_text("x")
-        with patch("deluge_tools.cli._find_musescore", return_value=None):
-            assert _open_in_musescore(out) is False
+        with patch("deluge_tools.cli.find_musescore", return_value=None):
+            assert open_in_musescore(out) is False
 
     def test_opens_native_binary(self, tmp_path: Path):
         out = tmp_path / "out.musicxml"
         out.write_text("x")
         with (
-            patch("deluge_tools.cli._find_musescore", return_value="mscore"),
+            patch("deluge_tools.cli.find_musescore", return_value="mscore"),
             patch("subprocess.Popen") as mock_popen,
         ):
-            assert _open_in_musescore(out) is True
+            assert open_in_musescore(out) is True
         assert mock_popen.call_args[0][0][0] == "mscore"
 
     def test_opens_windows_musescore_with_existing_temp(self, tmp_path: Path):
@@ -107,7 +105,7 @@ class TestOpenInMusescore:
         out.write_text("x")
         with (
             patch(
-                "deluge_tools.cli._find_musescore",
+                "deluge_tools.cli.find_musescore",
                 return_value="/mnt/c/Program Files/MuseScore 4/bin/MuseScore4.exe",
             ),
             patch.object(Path, "exists", return_value=True),
@@ -120,7 +118,7 @@ class TestOpenInMusescore:
             ) as mock_run,
             patch("subprocess.Popen") as mock_popen,
         ):
-            assert _open_in_musescore(out) is True
+            assert open_in_musescore(out) is True
         mock_copy.assert_called_once()
         mock_run.assert_called_once()
         mock_popen.assert_called_once()
@@ -130,7 +128,7 @@ class TestOpenInMusescore:
         out.write_text("x")
         with (
             patch(
-                "deluge_tools.cli._find_musescore",
+                "deluge_tools.cli.find_musescore",
                 return_value="/mnt/c/Program Files/MuseScore 4/bin/MuseScore4.exe",
             ),
             patch.object(Path, "exists", return_value=False),
@@ -138,21 +136,23 @@ class TestOpenInMusescore:
             patch("subprocess.run", return_value=MagicMock(stdout="C:\\Temp\\out.musicxml\n")),
             patch("subprocess.Popen"),
         ):
-            assert _open_in_musescore(out) is True
+            assert open_in_musescore(out) is True
         copy_dest = mock_copy.call_args[0][1]
         assert str(copy_dest).startswith("/mnt/c/Temp")
 
 
 class TestMainArgHandling:
     @pytest.mark.no_parse_patch
-    def test_no_input_prints_help_and_exits(self, capsys):
+    def test_no_input_prints_help_and_exits(self, capsys: pytest.CaptureFixture[str]):
         with pytest.raises(SystemExit) as exc:
             main([])
         assert exc.value.code == 1
         assert "usage" in capsys.readouterr().out.lower()
 
     @pytest.mark.no_parse_patch
-    def test_missing_file_exits_with_error(self, tmp_path: Path, capsys):
+    def test_missing_file_exits_with_error(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
         missing = tmp_path / "missing.xml"
         with pytest.raises(SystemExit) as exc:
             main([str(missing)])
@@ -160,7 +160,7 @@ class TestMainArgHandling:
         assert "not found" in capsys.readouterr().err
 
     @pytest.mark.no_parse_patch
-    def test_version_flag(self, capsys):
+    def test_version_flag(self, capsys: pytest.CaptureFixture[str]):
         with pytest.raises(SystemExit) as exc:
             main(["--version"])
         assert exc.value.code == 0
@@ -215,7 +215,9 @@ class TestMainFormatInference:
 
 
 class TestMainMusicXmlPath:
-    def test_writes_musicxml_and_prints_summary(self, song_file: Path, tmp_path: Path, capsys):
+    def test_writes_musicxml_and_prints_summary(
+        self, song_file: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
         out = tmp_path / "out.musicxml"
         with patch("deluge_tools.cli.song_to_musicxml", return_value="<xml/>"):
             main([str(song_file), "-o", str(out), "--no-open"])
@@ -224,7 +226,9 @@ class TestMainMusicXmlPath:
         assert "Parsed:" in captured.out
         assert f"Written: {out}" in captured.out
 
-    def test_no_arrangement_error_exits(self, song_file: Path, tmp_path: Path, capsys):
+    def test_no_arrangement_error_exits(
+        self, song_file: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
         out = tmp_path / "out.musicxml"
         with (
             patch("deluge_tools.cli.song_to_musicxml", side_effect=NoArrangementError("no clips")),
@@ -236,7 +240,9 @@ class TestMainMusicXmlPath:
 
 
 class TestMainScorePath:
-    def test_writes_midi_and_prints_parts(self, song_file: Path, tmp_path: Path, capsys):
+    def test_writes_midi_and_prints_parts(
+        self, song_file: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
         out = tmp_path / "out.mid"
         score = FakeScore()
         with patch("deluge_tools.cli.song_to_score", return_value=score):
@@ -252,7 +258,9 @@ class TestMainScorePath:
             main([str(song_file), "-o", str(out), "--no-open"])
         assert out.read_text() == "fake text content"
 
-    def test_no_arrangement_error_exits(self, song_file: Path, tmp_path: Path, capsys):
+    def test_no_arrangement_error_exits(
+        self, song_file: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
         out = tmp_path / "out.mid"
         with (
             patch("deluge_tools.cli.song_to_score", side_effect=NoArrangementError("no clips")),
@@ -264,21 +272,25 @@ class TestMainScorePath:
 
 
 class TestMainMuseScoreOpening:
-    def test_opens_musescore_on_success(self, song_file: Path, tmp_path: Path, capsys):
+    def test_opens_musescore_on_success(
+        self, song_file: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
         out = tmp_path / "out.musicxml"
         with (
             patch("deluge_tools.cli.song_to_musicxml", return_value="<xml/>"),
-            patch("deluge_tools.cli._open_in_musescore", return_value=True) as mock_open,
+            patch("deluge_tools.cli.open_in_musescore", return_value=True) as mock_open,
         ):
             main([str(song_file), "-o", str(out)])
         mock_open.assert_called_once_with(out)
         assert "Opening in MuseScore..." in capsys.readouterr().out
 
-    def test_prints_hint_when_musescore_missing(self, song_file: Path, tmp_path: Path, capsys):
+    def test_prints_hint_when_musescore_missing(
+        self, song_file: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
         out = tmp_path / "out.musicxml"
         with (
             patch("deluge_tools.cli.song_to_musicxml", return_value="<xml/>"),
-            patch("deluge_tools.cli._open_in_musescore", return_value=False),
+            patch("deluge_tools.cli.open_in_musescore", return_value=False),
         ):
             main([str(song_file), "-o", str(out)])
         assert "MuseScore not found" in capsys.readouterr().err
@@ -287,7 +299,7 @@ class TestMainMuseScoreOpening:
         out = tmp_path / "out.musicxml"
         with (
             patch("deluge_tools.cli.song_to_musicxml", return_value="<xml/>"),
-            patch("deluge_tools.cli._open_in_musescore") as mock_open,
+            patch("deluge_tools.cli.open_in_musescore") as mock_open,
         ):
             main([str(song_file), "-o", str(out), "--no-open"])
         mock_open.assert_not_called()
@@ -296,7 +308,7 @@ class TestMainMuseScoreOpening:
         out = tmp_path / "out.ly"
         with (
             patch("deluge_tools.cli.song_to_score", return_value=FakeScore()),
-            patch("deluge_tools.cli._open_in_musescore") as mock_open,
+            patch("deluge_tools.cli.open_in_musescore") as mock_open,
         ):
             main([str(song_file), "-o", str(out)])
         mock_open.assert_not_called()
