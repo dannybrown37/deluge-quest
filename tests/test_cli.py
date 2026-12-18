@@ -54,7 +54,7 @@ def song_file(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def _patch_parse(request: pytest.FixtureRequest):
+def patch_parse(request: pytest.FixtureRequest):
     if "no_parse_patch" in request.keywords:
         yield
         return

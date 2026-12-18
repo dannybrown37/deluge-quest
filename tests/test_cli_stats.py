@@ -70,13 +70,13 @@ class TestBrowseForFolder:
 
 
 @pytest.fixture()
-def _fake_tty():
+def fake_tty():
     with patch("sys.stdin") as mock_stdin:
         mock_stdin.isatty.return_value = True
         yield
 
 
-@pytest.mark.usefixtures("_fake_tty")
+@pytest.mark.usefixtures("fake_tty")
 class TestPromptForPath:
     def test_uses_folder_picker(self, tmp_path: Path):
         with patch("deluge_tools.cli_stats.browse_for_folder", return_value=tmp_path):
