@@ -26,7 +26,8 @@ jobs:
       - run: uv sync --locked --all-extras --dev
       - run: uv run ruff check deluge_tools/ tests/
       - run: uv run pyright
-      - run: uv run pytest tests/
+      # Fails if line coverage drops below the floor in pyproject.toml.
+      - run: uv run pytest tests/ --cov
 
   web:
     runs-on: ubuntu-latest
@@ -46,5 +47,6 @@ jobs:
       - run: npm run lint
       - run: npx astro sync
       - run: npx svelte-check --tsconfig ./tsconfig.json
-      - run: npm test
+      # Fails if line coverage drops below the floor in vitest.config.ts.
+      - run: npm run coverage
       - run: npm run build

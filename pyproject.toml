@@ -44,6 +44,15 @@ testpaths = ["tests"]
 addopts = "-n auto"
 markers = ["no_parse_patch: skip the autouse parse_song patch fixture in test_cli.py"]
 
+[tool.coverage.run]
+source = ["deluge_tools"]
+
+[tool.coverage.report]
+# Line-coverage floor: the measured number, rounded down. Raise it, never lower it.
+fail_under = 98
+# With the default precision of 0, 97.5 rounds up to 98 and passes.
+precision = 2
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

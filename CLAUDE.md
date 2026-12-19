@@ -28,7 +28,7 @@ rather than trusting what's written here.
 
 ```bash
 just setup          # uv venv + uv pip install -e ".[dev]" + npm install
-just check          # ruff + pyright + pytest + biome + svelte-check + vitest
+just check          # ruff + pyright + pytest + biome + svelte-check + vitest, plus line-coverage floors
 just web-dev        # Astro dev server at localhost:4321
 just build          # rebuild wheel, then static build
 just coverage       # pytest + vitest coverage (+ real-Pyodide integration test), merged into one local HTML report
@@ -193,6 +193,9 @@ per audio file for shareable song links.
   loader/wiring) is still untested. Every `web/src/components/*.svelte` has a sibling
   `.test.ts` (see below), though depth varies; the largest components still carry a lot of
   logic that would be easier to test from `lib/` (backlog #7).
+- **Line-coverage floors** — CI and `just check` fail below them: `fail_under` in
+  `pyproject.toml` and `thresholds.lines` in `web/vitest.config.ts`. Raise them as coverage
+  grows; never lower one to make a change pass. Write the missing tests.
 - **Svelte component testing** — `@testing-library/svelte` + `@sveltejs/vite-plugin-svelte`
   (already a transitive dep via `@astrojs/svelte`) are wired into `web/vitest.config.ts`.
   Two non-obvious pieces were required to make `.svelte` files importable in tests at all:
