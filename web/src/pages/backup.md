@@ -1,4 +1,5 @@
 ---
+
 layout: ../layouts/ProseLayout.astro
 title: Card Backup
 description: Back up your Deluge SD card with full history, real diffs, and optional GitHub sync.
@@ -20,7 +21,7 @@ The biggest win here is the speed of backup. Before I started using this system,
 - An SD card reader (or your Deluge connected via USB).
 - About 15 minutes for the first-time setup.
 
-You do *not* need to know Git, Python, or the command line beyond what's on this page.
+You do _not_ need to know Git, Python, or the command line beyond what's on this page.
 
 ## Step 1: Install
 
@@ -114,38 +115,38 @@ deluge-backup size      # how big your backup is
 
 Backups are stored in `~/deluge-card` by default. The SD card mount point defaults to `/mnt/d` on Linux/WSL and `D:\` on Windows. macOS users will need to set `DELUGE_CARD_MOUNT` to wherever their card appears (e.g. `/Volumes/DELUGE`).
 
-| Variable | Default | What it controls |
-| --- | --- | --- |
-| `DELUGE_CARD_DIR` | `~/deluge-card` | Where your backup lives |
+| Variable            | Default                               | What it controls              |
+| ------------------- | ------------------------------------- | ----------------------------- |
+| `DELUGE_CARD_DIR`   | `~/deluge-card`                       | Where your backup lives       |
 | `DELUGE_CARD_MOUNT` | `/mnt/d` (Linux/WSL), `D:\` (Windows) | Where your SD card is mounted |
-| `DELUGE_CARD_DRIVE` | `D:` | Drive letter (WSL only) |
+| `DELUGE_CARD_DRIVE` | `D:`                                  | Drive letter (WSL only)       |
 
 ## All commands
 
-| Command | What it does |
-| --- | --- |
-| `deluge-backup init` | First-time setup — copy card, create backup repo |
-| `deluge-backup save` | The everyday command — sync + snapshot in one step |
-| `deluge-backup sync` | Preview what would sync (add `--go` to apply) |
-| `deluge-backup commit` | Snapshot current state without syncing |
-| `deluge-backup status` | See what's changed |
-| `deluge-backup diff` | See exactly what changed inside files |
-| `deluge-backup log` | Browse your backup history |
-| `deluge-backup size` | Check how big your backup is |
-| `deluge-backup remote-init` | Connect to a GitHub repo (one-time) |
-| `deluge-backup push` | Push XML files to GitHub |
-| `deluge-backup open` | Open the GitHub repo in your browser |
+| Command                     | What it does                                       |
+| --------------------------- | -------------------------------------------------- |
+| `deluge-backup init`        | First-time setup — copy card, create backup repo   |
+| `deluge-backup save`        | The everyday command — sync + snapshot in one step |
+| `deluge-backup sync`        | Preview what would sync (add `--go` to apply)      |
+| `deluge-backup commit`      | Snapshot current state without syncing             |
+| `deluge-backup status`      | See what's changed                                 |
+| `deluge-backup diff`        | See exactly what changed inside files              |
+| `deluge-backup log`         | Browse your backup history                         |
+| `deluge-backup size`        | Check how big your backup is                       |
+| `deluge-backup remote-init` | Connect to a GitHub repo (one-time)                |
+| `deluge-backup push`        | Push XML files to GitHub                           |
+| `deluge-backup open`        | Open the GitHub repo in your browser               |
 
 ## Other tools included with deluge-quest
 
 When you installed `deluge-quest`, you also got these CLIs. Each one has a browser version on [deluge.quest](https://deluge.quest). Power users may prefer the CLIs.
 
-| Command | What it does | Web version |
-| --- | --- | --- |
-| `deluge-stats` | Batch stats for songs on your card (BPM, key, scale, duration, instrument counts) | [Song Stats](/stats) |
-| `deluge-score` | Convert a song XML to MusicXML sheet music | [Score Converter](/score) |
-| `deluge-import` | Convert a MIDI file into a Deluge song XML | [MIDI Importer](/import) |
-| `deluge-clean` | Scan your SD card for unused samples, broken references, and reclaimable space | [Card Manager](/manage) |
+| Command         | What it does                                                                      | Web version               |
+| --------------- | --------------------------------------------------------------------------------- | ------------------------- |
+| `deluge-stats`  | Batch stats for songs on your card (BPM, key, scale, duration, instrument counts) | [Song Stats](/stats)      |
+| `deluge-score`  | Convert a song XML to MusicXML sheet music                                        | [Score Converter](/score) |
+| `deluge-import` | Convert a MIDI file into a Deluge song XML                                        | [MIDI Importer](/import)  |
+| `deluge-clean`  | Scan your SD card for unused samples, broken references, and reclaimable space    | [Card Manager](/manage)   |
 
 Run any of them with `--help` to see usage, e.g. `deluge-stats --help`.
 

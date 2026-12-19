@@ -1,4 +1,5 @@
 ---
+
 title: "Reaching a milestone of \"done\""
 date: 2026-09-20
 tag: feature
@@ -8,26 +9,26 @@ tag: feature
 
 I've put a lot of work into this site!
 
-Almost every page has something one can do without *requiring* owning a Deluge or using one's personal files:
+Almost every page has something one can do without _requiring_ owning a Deluge or using one's personal files:
 
-* [Homepage](/): play audio, use DelugeUI's knobs to change audio
-* [Card Management](/manage): Links to factory card for testing. (I don't own this data and it's also quite large, so I chose to not self-host it here as a default.)
-* [Song Stats](/stats): I've chosen seven sample songs one could test this feature with, using a variety of keys, settings, instruments, etc.
-* [Song Preview](/preview): I've added my transcription of the first Brahms cello sonata as a default option for testing this feature.
-* [Score Converter](/score): The Brahms cello sonata is pre-loaded here as well.
-* [Kit Builder](/kits): Until the user loads in their own samples, there's a WebAudio-derived "808" kit to play with in the sequencer here, with a default pattern to get folks started.
-* [Patch Generator](/patch): There's a `Preview` button on the patch generator to get an *approximation* of what the patch might sound like on the Deluge.
-* [MIDI Import](/import): There's no default here. Even pre-loading a MIDI file just outputs an XML, not a very interesting experience. I was able to play "Bohemian Rhapsody" from [bitmidi.com](https://bitmidi.com/queen-bohemian-rhapsody-mid) on my Deluge yesterday, and that wasy pretty cool, I must say.
-* [Card Backup](/backup): This is CLI documentation, so there won't be anything to do here except read the docs, but docs are awesome, so that's quite a treat imo.
-* [FAQ](/faq): Another reading page, but more focused on the site itself rather than a particular tool.
-* [Songs](/songs): This is a selection of 100%-Deluge-produced tracks I've made over the last seven years, with knobs to turn as you listen. All of this is hooked into the system player, so you can hit Play/Pause/Next/Previous on your keyboard, and the music keeps playing as you navigate to other pages of the site, with a status bar with a pause button at the top of each page.
-* [Changelog](/changelog): You're reading this page now, hopefully its purpose is self-evident!
+- [Homepage](/): play audio, use DelugeUI's knobs to change audio
+- [Card Management](/manage): Links to factory card for testing. (I don't own this data and it's also quite large, so I chose to not self-host it here as a default.)
+- [Song Stats](/stats): I've chosen seven sample songs one could test this feature with, using a variety of keys, settings, instruments, etc.
+- [Song Preview](/preview): I've added my transcription of the first Brahms cello sonata as a default option for testing this feature.
+- [Score Converter](/score): The Brahms cello sonata is pre-loaded here as well.
+- [Kit Builder](/kits): Until the user loads in their own samples, there's a WebAudio-derived "808" kit to play with in the sequencer here, with a default pattern to get folks started.
+- [Patch Generator](/patch): There's a `Preview` button on the patch generator to get an _approximation_ of what the patch might sound like on the Deluge.
+- [MIDI Import](/import): There's no default here. Even pre-loading a MIDI file just outputs an XML, not a very interesting experience. I was able to play "Bohemian Rhapsody" from [bitmidi.com](https://bitmidi.com/queen-bohemian-rhapsody-mid) on my Deluge yesterday, and that wasy pretty cool, I must say.
+- [Card Backup](/backup): This is CLI documentation, so there won't be anything to do here except read the docs, but docs are awesome, so that's quite a treat imo.
+- [FAQ](/faq): Another reading page, but more focused on the site itself rather than a particular tool.
+- [Songs](/songs): This is a selection of 100%-Deluge-produced tracks I've made over the last seven years, with knobs to turn as you listen. All of this is hooked into the system player, so you can hit Play/Pause/Next/Previous on your keyboard, and the music keeps playing as you navigate to other pages of the site, with a status bar with a pause button at the top of each page.
+- [Changelog](/changelog): You're reading this page now, hopefully its purpose is self-evident!
 
 I've tested every tool on this site with my own files and am feeling rather chuffed about the experience. I'm more driven to make music on my Deluge thanks to a better organized, better understood SD card.
 
 ## Quality Controls
 
-I've put a remarkable amount of work into code quality and test coverage. This site features Python (compiled to WebAssembly via Pyodide), TypeScript, and Svelte components. `just check` runs linting and tests on *everything*:
+I've put a remarkable amount of work into code quality and test coverage. This site features Python (compiled to WebAssembly via Pyodide), TypeScript, and Svelte components. `just check` runs linting and tests on _everything_:
 
 ```console
 $ just check
@@ -119,15 +120,15 @@ Full report: coverage/html/index.html
 
 With the commit including this changelog, I've been adding niceties that subtly rather than explicitly improve the site:
 
-* An RSS feed on the changelog for those who want to follow
-* Self-hosted fonts rather than pointing at the Google CDN
-* A tri-modal theme toggle (as opposed to only following the system theme)
+- An RSS feed on the changelog for those who want to follow
+- Self-hosted fonts rather than pointing at the Google CDN
+- A tri-modal theme toggle (as opposed to only following the system theme)
 
 Finally, I made a few improvements to push my [Lighthouse](https://developer.chrome.com/docs/lighthouse) report to all green:
 
 ![Lighthouse report](./../../../public/images/lighthouse-report-2026-09-20.png)
 
-Again, I *really* want to push this to all 100, but as the saying goes: [practicality beats purity](https://peps.python.org/pep-0020/).
+Again, I _really_ want to push this to all 100, but as the saying goes: [practicality beats purity](https://peps.python.org/pep-0020/).
 
 In this case, I'm losing some accessibility points because some of the DelugeUI's pads are too small on mobile. This seems acceptable to me: these pads are essentially just a toy/demo, not crucial to the site's tools. I think having a small DelugeUI on mobile beats a "please rotate phone to landscape" or a different mobile view altogether.
 
