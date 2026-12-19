@@ -13,12 +13,13 @@ from deluge_tools.musicxml_writer import (
     TRIPLET_DURATIONS,
     VALID_DURATIONS,
     MusicXMLWriter,
+    NoteEvent,
     PartData,
-    _add_tuplet_brackets,
-    _build_note_seq,
-    _dur_info,
-    _split_rests,
+    add_tuplet_brackets,
+    build_note_seq,
+    dur_info,
     snap_duration,
+    split_rests,
 )
 from deluge_tools.parser import Clip, ClipInstance, Instrument, Note, NoteRow, Song, parse_song
 
@@ -47,7 +48,7 @@ def _make_song(
     )
 
 
-# ---- snap_duration / _dur_info ----
+# ---- snap_duration / dur_info ----
 
 
 @pytest.mark.parametrize(
@@ -61,7 +62,7 @@ def _make_song(
         (200, 192),
     ],
 )
-def test_snap_duration(ticks, expected):
+def test_snap_duration(ticks: int, expected: int):
     assert snap_duration(ticks) == expected
 
 
@@ -75,15 +76,15 @@ def test_snap_duration(ticks, expected):
         (192, "whole", False, False),
     ],
 )
-def test_dur_info(ticks, expected_type, expected_dotted, expected_triplet):
-    assert _dur_info(ticks) == (expected_type, expected_dotted, expected_triplet)
+def test_dur_info(ticks: int, expected_type: str, expected_dotted: bool, expected_triplet: bool):
+    assert dur_info(ticks) == (expected_type, expected_dotted, expected_triplet)
 
 
 def test_dur_info_snaps_unknown_ticks():
-    assert _dur_info(50) == _dur_info(48)
+    assert dur_info(50) == dur_info(48)
 
 
-# ---- _split_rests ----
+# ---- split_rests ----
 
 
 @pytest.mark.parametrize(
@@ -96,41 +97,42 @@ def test_dur_info_snaps_unknown_ticks():
         (96, True),
     ],
 )
-def test_split_rests_sums_to_input_on_clean_values(ticks, triplet):
-    assert sum(_split_rests(ticks, triplet=triplet)) == ticks
+def test_split_rests_sums_to_input_on_clean_values(ticks: int, triplet: bool):
+    assert sum(split_rests(ticks, triplet=triplet)) == ticks
 
 
 @pytest.mark.parametrize("triplet,pool", [(False, VALID_DURATIONS), (True, TRIPLET_DURATIONS)])
-def test_split_rests_below_smallest_duration_falls_back_to_smallest(triplet, pool):
-    assert _split_rests(pool[0] - 1, triplet=triplet) == [pool[0]]
+def test_split_rests_below_smallest_duration_falls_back_to_smallest(triplet: bool, pool: list[int]):
+    assert split_rests(pool[0] - 1, triplet=triplet) == [pool[0]]
 
 
-# ---- _build_note_seq / _add_tuplet_brackets (triplet padding + merging) ----
+# ---- build_note_seq / add_tuplet_brackets (triplet padding + merging) ----
 
 
-def _evt(abs_pos, dur, pitches=(60,)):
-    return (abs_pos, dur, list(pitches), 80, None, None, None)
+def _evt(abs_pos: int, dur: int) -> NoteEvent:
+    return (abs_pos, dur, [60], 80, None, None, None)
 
 
 def test_build_note_seq_pads_isolated_triplet_into_group_of_three():
     m_events = [(0, _evt(0, 16))]
-    seq = _build_note_seq(m_events, measure_ticks=192)
-    _add_tuplet_brackets(seq)
+    seq = build_note_seq(m_events, measure_ticks=192)
+    add_tuplet_brackets(seq)
 
-    non_forward = [s for s in seq if not s.get("forward")]
+    non_forward = [s for s in seq if "forward" not in s]
     assert len(non_forward) == 3
     assert non_forward[0]["dur"] == non_forward[1]["dur"] == non_forward[2]["dur"] == 16
     assert non_forward[1].get("rest") is True
     assert non_forward[2].get("rest") is True
-    assert non_forward[0]["tuplet_start"] is True
-    assert non_forward[2]["tuplet_stop"] is True
+    assert non_forward[0].get("tuplet_start") is True
+    assert non_forward[2].get("tuplet_stop") is True
 
 
 def test_build_note_seq_leaves_leading_and_trailing_forward_gaps():
     m_events = [(48, _evt(48, 48))]
-    seq = _build_note_seq(m_events, measure_ticks=192)
+    seq = build_note_seq(m_events, measure_ticks=192)
 
     assert seq[0] == {"forward": 48}
+    assert "forward" not in seq[1]
     assert seq[1]["dur"] == 48
     assert seq[-1] == {"forward": 96}
 
@@ -141,14 +143,14 @@ def test_build_note_seq_full_triplet_run_untouched():
         (16, _evt(16, 16)),
         (32, _evt(32, 16)),
     ]
-    seq = _build_note_seq(m_events, measure_ticks=192)
-    _add_tuplet_brackets(seq)
+    seq = build_note_seq(m_events, measure_ticks=192)
+    add_tuplet_brackets(seq)
 
-    non_forward = [s for s in seq if not s.get("forward")]
+    non_forward = [s for s in seq if "forward" not in s]
     assert len(non_forward) == 3
     assert all(not s.get("rest") for s in non_forward)
-    assert non_forward[0]["tuplet_start"] is True
-    assert non_forward[2]["tuplet_stop"] is True
+    assert non_forward[0].get("tuplet_start") is True
+    assert non_forward[2].get("tuplet_stop") is True
 
 
 def test_build_note_seq_merges_triplet_island_at_measure_start():
@@ -156,7 +158,7 @@ def test_build_note_seq_merges_triplet_island_at_measure_start():
     be padded from a preceding note, so the merge logic must split the
     following straight note into tied triplet parts instead."""
     m_events = [(0, _evt(0, 16)), (16, _evt(16, 48))]
-    seq = _build_note_seq(m_events, measure_ticks=192)
+    seq = build_note_seq(m_events, measure_ticks=192)
 
     assert any(item.get("tie_start") or item.get("tie_stop") for item in seq)
     assert len(seq) > 2
@@ -164,10 +166,10 @@ def test_build_note_seq_merges_triplet_island_at_measure_start():
 
 def test_build_note_seq_no_triplets_no_tuplet_markers():
     m_events = [(0, _evt(0, 48))]
-    seq = _build_note_seq(m_events, measure_ticks=192)
-    _add_tuplet_brackets(seq)
+    seq = build_note_seq(m_events, measure_ticks=192)
+    add_tuplet_brackets(seq)
 
-    non_forward = [s for s in seq if not s.get("forward")]
+    non_forward = [s for s in seq if "forward" not in s]
     assert all("tuplet_start" not in s and "tuplet_stop" not in s for s in non_forward)
 
 

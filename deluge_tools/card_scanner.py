@@ -21,9 +21,9 @@ class CardReport:
     total_samples: int = 0
     total_samples_bytes: int = 0
     total_references: int = 0
-    unused_samples: set[str] = field(default_factory=set)
-    missing_references: set[str] = field(default_factory=set)
-    unused_presets: set[str] = field(default_factory=set)
+    unused_samples: set[str] = field(default_factory=set[str])
+    missing_references: set[str] = field(default_factory=set[str])
+    unused_presets: set[str] = field(default_factory=set[str])
     reclaimable_bytes: int = 0
 
 

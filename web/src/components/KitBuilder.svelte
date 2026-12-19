@@ -377,7 +377,7 @@ $effect(() => {
 
 async function openSamplesDir() {
   try {
-    samplesDir = await (window as any).showDirectoryPicker({ mode: "read" });
+    samplesDir = await window.showDirectoryPicker({ mode: "read" });
   } catch {
     return;
   }
@@ -413,7 +413,7 @@ async function resolveFileHandles() {
 /** Loads the SAMPLES/ dir from an already-picked SD card root (from /stats or /manage) instead of prompting again. */
 async function loadSamplesFromRoot(root: FileSystemDirectoryHandle) {
   try {
-    samplesDir = await (root as any).getDirectoryHandle("SAMPLES");
+    samplesDir = await root.getDirectoryHandle("SAMPLES");
   } catch {
     return;
   }
@@ -454,7 +454,7 @@ async function listDirectory(
   parent: TreeEntry | null,
 ): Promise<TreeEntry[]> {
   const entries: TreeEntry[] = [];
-  for await (const [name, handle] of (dir as any).entries()) {
+  for await (const [name, handle] of dir.entries()) {
     const path = parentPath ? `${parentPath}/${name}` : name;
     entries.push({
       name,
@@ -542,7 +542,7 @@ async function countFolderAudioFiles(
   dir: FileSystemDirectoryHandle,
 ): Promise<number> {
   let count = 0;
-  for await (const [name, handle] of (dir as any).entries()) {
+  for await (const [name, handle] of dir.entries()) {
     if (handle.kind === "file" && AUDIO_EXT.test(name)) count++;
     else if (handle.kind === "directory")
       count += await countFolderAudioFiles(handle as FileSystemDirectoryHandle);
@@ -569,7 +569,7 @@ async function doAddFolder(entry: TreeEntry) {
   const files: { name: string; path: string; handle: FileSystemFileHandle }[] =
     [];
   async function collect(d: FileSystemDirectoryHandle, prefix: string) {
-    for await (const [name, handle] of (d as any).entries()) {
+    for await (const [name, handle] of d.entries()) {
       const path = prefix ? `${prefix}/${name}` : name;
       if (handle.kind === "file" && AUDIO_EXT.test(name)) {
         files.push({ name, path, handle: handle as FileSystemFileHandle });
@@ -798,7 +798,7 @@ async function loadKitFile(file: File) {
     saveKitToCache();
     await resolveFileHandles();
     await loadSequencerSamples();
-  } catch (err: any) {
+  } catch (err) {
     console.error("Failed to parse kit XML:", err);
   }
 }
@@ -1149,7 +1149,7 @@ function handleKitKey(e: KeyboardEvent) {
             <div class="seq-row">
               <div class="seq-row-label" title={row.samplePath}>
                 <span class="seq-row-name">{row.name}</span>
-                <button class="seq-row-clear" onclick={() => seqClearRow(ri)} title="Clear row">×</button>
+                <button class="seq-row-clear" onclick={() => seqClearRow(ri)} title="Clear row" aria-label="Clear {row.name} steps">×</button>
               </div>
               {#each { length: NUM_STEPS } as _, si}
                 {@const on = isStepOn(ri, si, seqVersion)}
@@ -1404,8 +1404,8 @@ function handleKitKey(e: KeyboardEvent) {
   <!-- Folder add confirmation modal -->
   {#if pendingFolderAdd}
     <div class="overlay" onclick={() => pendingFolderAdd = null} role="presentation">
-      <div class="modal" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()} role="dialog" tabindex="-1">
-        <h3>Add entire folder?</h3>
+      <div class="modal" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()} role="dialog" aria-labelledby="folder-dialog-title" tabindex="-1">
+        <h2 id="folder-dialog-title">Add entire folder?</h2>
         <p>This will add <strong>{pendingFolderAdd.count}</strong> samples from <strong>{pendingFolderAdd.entry.name}</strong> to your kit.</p>
         <div class="modal-actions">
           <button class="btn btn-sm btn-secondary" onclick={() => pendingFolderAdd = null}>Cancel</button>
@@ -1422,8 +1422,8 @@ function handleKitKey(e: KeyboardEvent) {
   <!-- New Kit confirmation modal -->
   {#if showNewKitModal}
     <div class="overlay" onclick={() => showNewKitModal = false} role="presentation">
-      <div class="modal" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()} role="dialog" tabindex="-1">
-        <h3>Save before creating new kit?</h3>
+      <div class="modal" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()} role="dialog" aria-labelledby="save-dialog-title" tabindex="-1">
+        <h2 id="save-dialog-title">Save before creating new kit?</h2>
         <p>You have unsaved changes.</p>
         <div class="modal-actions">
           <button class="btn btn-sm btn-secondary" onclick={() => showNewKitModal = false}>Cancel</button>
@@ -1437,11 +1437,11 @@ function handleKitKey(e: KeyboardEvent) {
   <!-- Help overlay -->
   {#if mode === "help"}
     <div class="overlay" onclick={() => mode = "normal"} role="presentation">
-      <div class="help-panel" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()} role="dialog" tabindex="-1">
-        <h3>Keyboard Shortcuts</h3>
+      <div class="help-panel" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()} role="dialog" aria-labelledby="help-dialog-title" tabindex="-1">
+        <h2 id="help-dialog-title">Keyboard Shortcuts</h2>
         <div class="help-grid">
           <div class="help-section">
-            <h4>Browser Pane</h4>
+            <h3>Browser Pane</h3>
             <dl>
               <dt><kbd>j</kbd>/<kbd>k</kbd></dt><dd>Navigate up/down</dd>
               <dt><kbd>l</kbd>/<kbd>→</kbd></dt><dd>Expand folder</dd>
@@ -1454,7 +1454,7 @@ function handleKitKey(e: KeyboardEvent) {
             </dl>
           </div>
           <div class="help-section">
-            <h4>Kit Pane</h4>
+            <h3>Kit Pane</h3>
             <dl>
               <dt><kbd>j</kbd>/<kbd>k</kbd></dt><dd>Navigate rows</dd>
               <dt><kbd>J</kbd>/<kbd>K</kbd></dt><dd>Move row up/down</dd>
@@ -1472,7 +1472,7 @@ function handleKitKey(e: KeyboardEvent) {
             </dl>
           </div>
           <div class="help-section">
-            <h4>Global</h4>
+            <h3>Global</h3>
             <dl>
               <dt><kbd>Tab</kbd></dt><dd>Switch pane</dd>
               <dt><kbd>u</kbd></dt><dd>Undo</dd>
@@ -1488,7 +1488,7 @@ function handleKitKey(e: KeyboardEvent) {
 
 <style>
   .kit-builder { min-height: 400px; }
-  .kit-builder:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .kit-builder:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
 
   /* Landing */
   .landing {
@@ -1497,7 +1497,7 @@ function handleKitKey(e: KeyboardEvent) {
     padding: 4rem 2rem;
     text-align: center;
   }
-  .landing-icon { font-size: 2rem; color: var(--accent); margin-bottom: 1rem; }
+  .landing-icon { font-size: 2rem; color: var(--accent-text); margin-bottom: 1rem; }
   .landing-title {
     font-family: 'DM Mono', monospace;
     font-size: 1.2rem;
@@ -1536,7 +1536,7 @@ function handleKitKey(e: KeyboardEvent) {
     border: 1px solid var(--border);
     transition: background 0.15s, color 0.15s;
   }
-  .btn-primary { background: var(--accent); color: var(--ground); border-color: var(--accent); }
+  .btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .btn-primary:hover { background: var(--accent-hover); }
   .btn-secondary { background: transparent; color: var(--text); }
   .btn-secondary:hover { background: var(--surface); }
@@ -1560,7 +1560,7 @@ function handleKitKey(e: KeyboardEvent) {
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .toolbar-title {
     font-family: 'DM Mono', monospace;
@@ -1666,7 +1666,7 @@ function handleKitKey(e: KeyboardEvent) {
   .breadcrumb-link {
     background: none;
     border: none;
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     font-family: inherit;
     font-size: inherit;
@@ -1695,10 +1695,8 @@ function handleKitKey(e: KeyboardEvent) {
     color: var(--text-secondary);
   }
   .pane-empty-hint a {
-    color: var(--accent);
-    text-decoration: none;
+    color: var(--accent-text);
   }
-  .pane-empty-hint a:hover { text-decoration: underline; }
   .pane-empty-hint kbd {
     font-family: 'DM Mono', monospace;
     font-size: 0.68rem;
@@ -1726,7 +1724,7 @@ function handleKitKey(e: KeyboardEvent) {
   .search-active {
     font-family: 'DM Mono', monospace;
     font-size: 0.72rem;
-    color: var(--accent);
+    color: var(--accent-text);
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -1766,7 +1764,7 @@ function handleKitKey(e: KeyboardEvent) {
     border-radius: 2px;
     transition: color 0.1s;
   }
-  .browse-icon:hover { color: var(--accent); }
+  .browse-icon:hover { color: var(--accent-text); }
   .browse-name {
     font-family: 'DM Mono', monospace;
     font-size: 0.75rem;
@@ -1800,7 +1798,7 @@ function handleKitKey(e: KeyboardEvent) {
     animation: pulse-highlight 1.5s ease-out;
   }
   @keyframes pulse-highlight {
-    0% { background: var(--accent); color: var(--ground); }
+    0% { background: var(--accent); color: var(--on-accent); }
     100% { background: transparent; color: var(--text); }
   }
   .row-index {
@@ -1820,7 +1818,7 @@ function handleKitKey(e: KeyboardEvent) {
     text-align: center;
     transition: color 0.1s;
   }
-  .row-audition:hover { color: var(--accent); }
+  .row-audition:hover { color: var(--accent-text); }
   .row-audition--playing { color: var(--teal); }
   .row-controls {
     display: flex;
@@ -1900,8 +1898,8 @@ function handleKitKey(e: KeyboardEvent) {
     letter-spacing: 0.03em;
   }
   .badge[data-mode="loop"] { color: var(--teal); border-color: var(--teal); }
-  .badge[data-mode="cut"] { color: var(--accent); border-color: var(--accent); }
-  .badge[data-mode="choke"] { color: #c47a7a; border-color: #c47a7a; }
+  .badge[data-mode="cut"] { color: var(--accent-text); border-color: var(--accent); }
+  .badge[data-mode="choke"] { color: var(--danger); border-color: var(--danger); }
 
   .rename-input {
     font-family: 'DM Mono', monospace;
@@ -1933,8 +1931,8 @@ function handleKitKey(e: KeyboardEvent) {
     font-size: 0.68rem;
     color: var(--text-secondary);
   }
-  .status-pane { color: var(--accent); font-weight: 500; }
-  .status-pending { color: var(--accent); }
+  .status-pane { color: var(--accent-text); font-weight: 500; }
+  .status-pending { color: var(--accent-text); }
   .status-playing { color: var(--teal); }
   .status-hint { margin-left: auto; }
 
@@ -1956,7 +1954,7 @@ function handleKitKey(e: KeyboardEvent) {
     max-width: 400px;
     width: 90vw;
   }
-  .modal h3 {
+  .modal h2 {
     font-family: 'DM Mono', monospace;
     font-size: 0.9rem;
     font-weight: 500;
@@ -1982,7 +1980,7 @@ function handleKitKey(e: KeyboardEvent) {
     max-height: 80vh;
     overflow-y: auto;
   }
-  .help-panel h3 {
+  .help-panel h2 {
     font-family: 'DM Mono', monospace;
     font-size: 0.9rem;
     font-weight: 500;
@@ -1993,13 +1991,13 @@ function handleKitKey(e: KeyboardEvent) {
     grid-template-columns: 1fr 1fr 1fr;
     gap: 1.5rem;
   }
-  .help-section h4 {
+  .help-section h3 {
     font-family: 'DM Mono', monospace;
     font-size: 0.75rem;
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--accent);
+    color: var(--accent-text);
     margin-bottom: 0.5rem;
   }
   .help-section dl {
@@ -2112,8 +2110,12 @@ function handleKitKey(e: KeyboardEvent) {
     opacity: 0;
     transition: opacity 0.1s;
   }
-  .seq-row:hover .seq-row-clear { opacity: 1; }
-  .seq-row-clear:hover { color: var(--accent); }
+  .seq-row:hover .seq-row-clear,
+  .seq-row-clear:focus-visible { opacity: 1; }
+  @media (hover: none) {
+    .seq-row-clear { opacity: 1; min-width: 24px; min-height: 24px; }
+  }
+  .seq-row-clear:hover { color: var(--accent-text); }
   .step-cell {
     flex: 1 1 0;
     min-width: 24px;
@@ -2155,8 +2157,10 @@ function handleKitKey(e: KeyboardEvent) {
     .help-grid { grid-template-columns: 1fr; }
     .toolbar { flex-direction: column; align-items: stretch; }
     .toolbar-right { justify-content: flex-end; }
-    .step-cell { min-width: 20px; height: 22px; }
-    .seq-row-label { width: 60px; }
+    .seq-row { display: grid; grid-template-columns: 60px repeat(8, minmax(0, 1fr)); margin-bottom: 8px; }
+    .seq-row-label { width: auto; grid-row: span 2; }
+    .step-cell { min-width: 0; height: 28px; }
+    .step-cell.step-beat, .step-cell:first-of-type.step-beat { margin-left: 4px; }
     .seq-toolbar { flex-direction: column; align-items: stretch; }
     .seq-hint { display: none; }
   }

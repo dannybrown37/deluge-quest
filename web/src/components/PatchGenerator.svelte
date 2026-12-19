@@ -885,6 +885,7 @@ let displayParams = $derived(patch ? getDisplayParams(patch) : []);
       <input
         type="number"
         class="bulk-input"
+        aria-label="Number of patches to generate"
         bind:value={bulkCount}
         min="1"
         max="100"
@@ -1104,7 +1105,7 @@ let displayParams = $derived(patch ? getDisplayParams(patch) : []);
   .generate-btn {
     padding: 0.7rem 2rem;
     background: var(--accent);
-    color: var(--text-on-color);
+    color: var(--on-accent);
     border: none;
     border-radius: 6px;
     font-family: 'DM Mono', monospace;
@@ -1131,13 +1132,13 @@ let displayParams = $derived(patch ? getDisplayParams(patch) : []);
   }
   .preview-btn.playing {
     background: var(--teal);
-    color: var(--text-on-color);
+    color: var(--ground);
   }
 
   .download-btn {
     padding: 0.7rem 1.5rem;
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-text);
     border: 1px solid var(--accent);
     border-radius: 6px;
     font-family: 'DM Mono', monospace;
@@ -1221,7 +1222,7 @@ let displayParams = $derived(patch ? getDisplayParams(patch) : []);
     font-family: 'DM Mono', monospace;
     font-size: 0.78rem;
     font-weight: 500;
-    color: var(--accent);
+    color: var(--accent-text);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     margin-bottom: 0.75rem;

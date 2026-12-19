@@ -14,15 +14,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <section class="info">
     <div class="info-inner">
       <div class="info-block">
-        <h3>How it works</h3>
+        <h2>How it works</h2>
         <p>Drop one or more <code>.XML</code> song files from your Deluge SD card. Each file is parsed to extract tempo, key, scale, instrument counts, clip counts, total notes, and arrangement duration.</p>
       </div>
       <div class="info-block">
-        <h3>Sorting &amp; summary</h3>
+        <h2>Sorting &amp; summary</h2>
         <p>Click any column header to sort. A summary at the bottom shows BPM range, total notes across all songs, and the most common keys in your library.</p>
       </div>
       <div class="info-block">
-        <h3>Privacy</h3>
+        <h2>Privacy</h2>
         <p>Everything runs in your browser via Python compiled to WebAssembly. No files are uploaded anywhere.</p>
       </div>
     </div>
@@ -65,7 +65,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
     gap: 2rem;
   }
-  .info-block h3 {
+  .info-block h2 {
     font-family: 'DM Mono', monospace;
     font-size: 0.85rem;
     font-weight: 500;

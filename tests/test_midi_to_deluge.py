@@ -374,9 +374,9 @@ class TestMidoMissing:
 
 class TestBuildSoundParamsElement:
     def test_contains_default_params(self) -> None:
-        from deluge_tools.midi_to_deluge import _build_sound_params_element
+        from deluge_tools.midi_to_deluge import build_sound_params_element
 
-        el = _build_sound_params_element()
+        el = build_sound_params_element()
         assert el.tag == "soundParams"
         assert el.get("volume") == "0x7FFFFFFF"
         assert el.find("envelope1") is not None
@@ -384,24 +384,24 @@ class TestBuildSoundParamsElement:
         assert el.find("equalizer") is not None
 
     def test_custom_tag_name(self) -> None:
-        from deluge_tools.midi_to_deluge import _build_sound_params_element
+        from deluge_tools.midi_to_deluge import build_sound_params_element
 
-        el = _build_sound_params_element(tag="defaultParams")
+        el = build_sound_params_element(tag="defaultParams")
         assert el.tag == "defaultParams"
 
 
 class TestBuildInstrumentElement:
     def test_without_clip_instances(self) -> None:
-        from deluge_tools.midi_to_deluge import _build_instrument_element
+        from deluge_tools.midi_to_deluge import build_instrument_element
 
-        el = _build_instrument_element(0, "")
+        el = build_instrument_element(0, "")
         assert el.get("clipInstances") is None
         assert el.get("presetSlot") == "0"
 
     def test_with_clip_instances(self) -> None:
-        from deluge_tools.midi_to_deluge import _build_instrument_element
+        from deluge_tools.midi_to_deluge import build_instrument_element
 
-        el = _build_instrument_element(2, "0xDEADBEEF")
+        el = build_instrument_element(2, "0xDEADBEEF")
         assert el.get("clipInstances") == "0xDEADBEEF"
         assert el.get("presetSlot") == "2"
 
@@ -417,9 +417,9 @@ class TestScaleTickAndCeilToBar:
         ],
     )
     def test_scale_tick(self, midi_tick: int, midi_tpb: int, expected: int) -> None:
-        from deluge_tools.midi_to_deluge import _scale_tick
+        from deluge_tools.midi_to_deluge import scale_tick
 
-        assert _scale_tick(midi_tick, midi_tpb) == expected
+        assert scale_tick(midi_tick, midi_tpb) == expected
 
     @pytest.mark.parametrize(
         ("ticks", "expected"),
@@ -433,9 +433,9 @@ class TestScaleTickAndCeilToBar:
         ],
     )
     def test_ceil_to_bar(self, ticks: int, expected: int) -> None:
-        from deluge_tools.midi_to_deluge import _ceil_to_bar
+        from deluge_tools.midi_to_deluge import ceil_to_bar
 
-        assert _ceil_to_bar(ticks) == expected
+        assert ceil_to_bar(ticks) == expected
 
 
 class TestCliImport:

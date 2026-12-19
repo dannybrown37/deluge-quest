@@ -240,7 +240,7 @@ const description = [song.genre, song.year, song.duration]
     cursor: pointer;
     background: linear-gradient(180deg, #3A3A40 0%, #252528 40%, #1A1A1E 100%);
     box-shadow: 0 2px 4px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
-    color: var(--accent);
+    color: #D4A847;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -254,7 +254,7 @@ const description = [song.genre, song.year, song.duration]
     box-shadow: 0 2px 4px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08), 0 0 8px rgba(212,168,71,0.25);
   }
   .hero-play-btn:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 3px;
   }
   .hero-play-time {
@@ -307,7 +307,7 @@ const description = [song.genre, song.year, song.duration]
   .share-btn {
     font-family: 'DM Mono', monospace;
     font-size: 0.8rem;
-    color: var(--accent);
+    color: var(--accent-text);
     background: transparent;
     border: 1px solid var(--accent);
     border-radius: 6px;
@@ -317,7 +317,7 @@ const description = [song.genre, song.year, song.duration]
   }
   .share-btn:hover {
     background: var(--accent);
-    color: var(--ground);
+    color: var(--on-accent);
   }
 
   .credit {
