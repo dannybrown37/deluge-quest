@@ -136,8 +136,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     display: none;
   }
 
-  /* Too short to fit the grid at a usable size (a phone on its side): scroll instead. */
-  @media (max-height: 500px) {
+  /* Too short to fit the grid at a usable size: scroll instead. The phone grid is taller. */
+  @media (max-height: 500px), (max-width: 520px) and (max-height: 640px) {
     :global(body:has(.landing)) {
       overflow: auto;
       height: auto;
