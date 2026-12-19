@@ -377,7 +377,7 @@ $effect(() => {
 
 async function openSamplesDir() {
   try {
-    samplesDir = await (window as any).showDirectoryPicker({ mode: "read" });
+    samplesDir = await window.showDirectoryPicker({ mode: "read" });
   } catch {
     return;
   }
@@ -413,7 +413,7 @@ async function resolveFileHandles() {
 /** Loads the SAMPLES/ dir from an already-picked SD card root (from /stats or /manage) instead of prompting again. */
 async function loadSamplesFromRoot(root: FileSystemDirectoryHandle) {
   try {
-    samplesDir = await (root as any).getDirectoryHandle("SAMPLES");
+    samplesDir = await root.getDirectoryHandle("SAMPLES");
   } catch {
     return;
   }
@@ -454,7 +454,7 @@ async function listDirectory(
   parent: TreeEntry | null,
 ): Promise<TreeEntry[]> {
   const entries: TreeEntry[] = [];
-  for await (const [name, handle] of (dir as any).entries()) {
+  for await (const [name, handle] of dir.entries()) {
     const path = parentPath ? `${parentPath}/${name}` : name;
     entries.push({
       name,
@@ -542,7 +542,7 @@ async function countFolderAudioFiles(
   dir: FileSystemDirectoryHandle,
 ): Promise<number> {
   let count = 0;
-  for await (const [name, handle] of (dir as any).entries()) {
+  for await (const [name, handle] of dir.entries()) {
     if (handle.kind === "file" && AUDIO_EXT.test(name)) count++;
     else if (handle.kind === "directory")
       count += await countFolderAudioFiles(handle as FileSystemDirectoryHandle);
@@ -569,7 +569,7 @@ async function doAddFolder(entry: TreeEntry) {
   const files: { name: string; path: string; handle: FileSystemFileHandle }[] =
     [];
   async function collect(d: FileSystemDirectoryHandle, prefix: string) {
-    for await (const [name, handle] of (d as any).entries()) {
+    for await (const [name, handle] of d.entries()) {
       const path = prefix ? `${prefix}/${name}` : name;
       if (handle.kind === "file" && AUDIO_EXT.test(name)) {
         files.push({ name, path, handle: handle as FileSystemFileHandle });
@@ -798,7 +798,7 @@ async function loadKitFile(file: File) {
     saveKitToCache();
     await resolveFileHandles();
     await loadSequencerSamples();
-  } catch (err: any) {
+  } catch (err) {
     console.error("Failed to parse kit XML:", err);
   }
 }

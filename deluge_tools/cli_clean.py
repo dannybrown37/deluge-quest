@@ -7,10 +7,10 @@ from importlib.metadata import version
 from pathlib import Path
 
 from deluge_tools.card_scanner import CardReport, scan_card
-from deluge_tools.cli_stats import _browse_for_folder
+from deluge_tools.cli_stats import browse_for_folder
 
 
-def _format_bytes(n: int) -> str:
+def format_bytes(n: int) -> str:
     if n < 1024:
         return f"{n} B"
     if n < 1024 * 1024:
@@ -20,7 +20,7 @@ def _format_bytes(n: int) -> str:
     return f"{n / (1024 * 1024 * 1024):.2f} GB"
 
 
-def _prompt_for_card() -> Path:
+def prompt_for_card() -> Path:
     if not sys.stdin.isatty():
         print(
             "error: no card path given and stdin is not a TTY\n"
@@ -30,7 +30,7 @@ def _prompt_for_card() -> Path:
         sys.exit(1)
 
     print("No path given. Opening folder picker...")
-    selected = _browse_for_folder()
+    selected = browse_for_folder()
     if selected and selected.exists():
         print(f"Selected: {selected}")
         return selected
@@ -45,16 +45,16 @@ def _prompt_for_card() -> Path:
     return p
 
 
-def _print_summary(report: CardReport, card_root: Path) -> None:
+def print_summary(report: CardReport, card_root: Path) -> None:
     print(f"\nDeluge SD Card: {card_root}")
     print("─" * 44)
 
-    total_size = _format_bytes(report.total_samples_bytes)
+    total_size = format_bytes(report.total_samples_bytes)
     print(f"  Samples       {report.total_samples:,} files   {total_size}")
     print(f"  Referenced    {report.total_references:,} files")
 
     if report.unused_samples:
-        reclaim = _format_bytes(report.reclaimable_bytes)
+        reclaim = format_bytes(report.reclaimable_bytes)
         print(f"  Unused        {len(report.unused_samples):>5,} files   {reclaim} reclaimable")
     else:
         print("  Unused            0 files")
@@ -96,7 +96,7 @@ def _print_list(report: CardReport, category: str | None) -> None:
         print("\nNothing to list — card is clean.")
 
 
-def _move_unused(card_root: Path, report: CardReport) -> int:
+def move_unused(card_root: Path, report: CardReport) -> int:
     unused_dir = card_root / "SAMPLES" / "_UNUSED"
     moved = 0
     for rel in sorted(report.unused_samples):
@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     if args.card_root is None:
-        args.card_root = _prompt_for_card()
+        args.card_root = prompt_for_card()
 
     def _progress(msg: str) -> None:
         if not args.json:
@@ -182,7 +182,7 @@ def main(argv: list[str] | None = None) -> None:
         category = None if args.list == "all" else args.list
         _print_list(report, category)
     else:
-        _print_summary(report, args.card_root)
+        print_summary(report, args.card_root)
 
     if args.move and report.unused_samples:
         if sys.stdin.isatty() and not args.json:
@@ -192,8 +192,8 @@ def main(argv: list[str] | None = None) -> None:
             if confirm.lower() != "y":
                 print("Aborted.")
                 return
-        moved = _move_unused(args.card_root, report)
-        reclaimed = _format_bytes(report.reclaimable_bytes)
+        moved = move_unused(args.card_root, report)
+        reclaimed = format_bytes(report.reclaimable_bytes)
         print(f"\nMoved {moved} files to SAMPLES/_UNUSED/ ({reclaimed} reclaimed)")
 
 

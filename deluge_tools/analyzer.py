@@ -59,7 +59,7 @@ class SongStats:
     arrangement_length_ticks: int = 0
     duration_str: str = ""
     firmware_version: str = ""
-    midi_channels: list[int] = field(default_factory=list)
+    midi_channels: list[int] = field(default_factory=list[int])
 
 
 def analyze_song(song: Song) -> SongStats:

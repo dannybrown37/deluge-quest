@@ -2,6 +2,7 @@
 import { trackToolAction } from "../lib/analytics";
 import { cardStore, songHasArrangement } from "../lib/cardStore";
 import { DEMO_SONG, fetchDemoXml } from "../lib/demoSong";
+import { errorMessage } from "../lib/errors";
 import { convertToMusicXML, loadPyodide } from "../lib/pyodide";
 
 type State = "idle" | "loading" | "processing" | "done" | "error";
@@ -93,9 +94,9 @@ async function convert(name: string, xmlContent: string) {
     progress = "Done";
     progressPct = 100;
     trackToolAction("score", "convert");
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Conversion failed";
+    errorMsg = errorMessage(e, "Conversion failed");
     trackToolAction("score", "convert_error");
   }
 }
@@ -156,9 +157,9 @@ async function loadDemo() {
   try {
     const xml = await fetchDemoXml();
     convert(DEMO_SONG.fileName, xml);
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Failed to load demo song";
+    errorMsg = errorMessage(e, "Failed to load demo song");
   } finally {
     loadingDemo = false;
   }

@@ -82,7 +82,7 @@ class TestScanXmlReferences:
         refs = scan_xml_references(card_root)
         assert refs == {"SAMPLES/a.wav", "SAMPLES/b.wav", "SAMPLES/c.wav"}
 
-    def test_skips_malformed_xml(self, card_root: Path, capsys):
+    def test_skips_malformed_xml(self, card_root: Path, capsys: pytest.CaptureFixture[str]):
         (card_root / "SONGS" / "BAD.XML").write_text("not xml at all <<<")
         refs = scan_xml_references(card_root)
         assert refs == set()

@@ -4,12 +4,12 @@ import json
 import textwrap
 from importlib.metadata import version as _pkg_version
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from deluge_tools.card_scanner import CardReport
-from deluge_tools.cli_clean import _format_bytes, _move_unused, _prompt_for_card, main
+from deluge_tools.cli_clean import format_bytes, main, move_unused, prompt_for_card
 
 
 @pytest.fixture
@@ -37,12 +37,12 @@ def _setup_card_with_unused(card_root: Path) -> None:
 
 
 class TestCliClean:
-    def test_version(self, capsys):
+    def test_version(self, capsys: pytest.CaptureFixture[str]):
         with pytest.raises(SystemExit, match="0"):
             main(["--version"])
         assert _pkg_version("deluge-quest") in capsys.readouterr().out
 
-    def test_summary_default(self, card_root: Path, capsys):
+    def test_summary_default(self, card_root: Path, capsys: pytest.CaptureFixture[str]):
         _setup_card_with_unused(card_root)
         main([str(card_root)])
         out = capsys.readouterr().out
@@ -53,7 +53,7 @@ class TestCliClean:
         assert "reclaimable" in out
         assert "UNUSED.WAV" not in out
 
-    def test_summary_clean_card(self, card_root: Path, capsys):
+    def test_summary_clean_card(self, card_root: Path, capsys: pytest.CaptureFixture[str]):
         (card_root / "SAMPLES" / "RECORD" / "A.WAV").touch()
         _write_xml(
             card_root / "SONGS" / "S.XML",
@@ -65,13 +65,13 @@ class TestCliClean:
         out = capsys.readouterr().out
         assert "Unused            0 files" in out
 
-    def test_list_shows_filenames(self, card_root: Path, capsys):
+    def test_list_shows_filenames(self, card_root: Path, capsys: pytest.CaptureFixture[str]):
         _setup_card_with_unused(card_root)
         main([str(card_root), "--list"])
         out = capsys.readouterr().out
         assert "SAMPLES/RECORD/UNUSED.WAV" in out
 
-    def test_list_samples_only(self, card_root: Path, capsys):
+    def test_list_samples_only(self, card_root: Path, capsys: pytest.CaptureFixture[str]):
         _setup_card_with_unused(card_root)
         _write_xml(
             card_root / "KITS" / "ORPHAN.XML",
@@ -84,7 +84,7 @@ class TestCliClean:
         assert "UNUSED.WAV" in out
         assert "ORPHAN.XML" not in out
 
-    def test_json_output(self, card_root: Path, capsys):
+    def test_json_output(self, card_root: Path, capsys: pytest.CaptureFixture[str]):
         _setup_card_with_unused(card_root)
         main([str(card_root), "--json"])
         data = json.loads(capsys.readouterr().out)
@@ -96,15 +96,17 @@ class TestCliClean:
         with pytest.raises(SystemExit):
             main([str(tmp_path)])
 
-    def test_no_args_non_tty(self, monkeypatch):
+    def test_no_args_non_tty(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr("sys.stdin", open("/dev/null"))
         with pytest.raises(SystemExit):
             main([])
 
-    def test_move_flag(self, card_root: Path, monkeypatch, capsys):
+    def test_move_flag(
+        self, card_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ):
         _setup_card_with_unused(card_root)
-        monkeypatch.setattr("builtins.input", lambda _: "y")
-        monkeypatch.setattr("sys.stdin", type("FakeTTY", (), {"isatty": lambda self: True})())
+        monkeypatch.setattr("builtins.input", MagicMock(return_value="y"))
+        monkeypatch.setattr("sys.stdin", MagicMock(**{"isatty.return_value": True}))
         main([str(card_root), "--move"])
         out = capsys.readouterr().out
         assert "Moved 1 files" in out
@@ -112,31 +114,37 @@ class TestCliClean:
         assert not (card_root / "SAMPLES" / "RECORD" / "UNUSED.WAV").exists()
         assert (card_root / "SAMPLES" / "RECORD" / "USED.WAV").exists()
 
-    def test_move_abort(self, card_root: Path, monkeypatch, capsys):
+    def test_move_abort(
+        self, card_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ):
         _setup_card_with_unused(card_root)
-        monkeypatch.setattr("builtins.input", lambda _: "n")
-        monkeypatch.setattr("sys.stdin", type("FakeTTY", (), {"isatty": lambda self: True})())
+        monkeypatch.setattr("builtins.input", MagicMock(return_value="n"))
+        monkeypatch.setattr("sys.stdin", MagicMock(**{"isatty.return_value": True}))
         main([str(card_root), "--move"])
         out = capsys.readouterr().out
         assert "Aborted" in out
         assert (card_root / "SAMPLES" / "RECORD" / "UNUSED.WAV").exists()
 
-    def test_move_non_tty_skips_confirm(self, card_root: Path, monkeypatch, capsys):
+    def test_move_non_tty_skips_confirm(
+        self, card_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ):
         _setup_card_with_unused(card_root)
-        monkeypatch.setattr("sys.stdin", type("FakeNonTTY", (), {"isatty": lambda self: False})())
+        monkeypatch.setattr("sys.stdin", MagicMock(**{"isatty.return_value": False}))
         main([str(card_root), "--move"])
         out = capsys.readouterr().out
         assert "Moved 1 files" in out
         assert (card_root / "SAMPLES" / "_UNUSED" / "RECORD" / "UNUSED.WAV").exists()
 
-    def test_move_with_json_skips_confirm(self, card_root: Path, monkeypatch, capsys):
+    def test_move_with_json_skips_confirm(
+        self, card_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ):
         _setup_card_with_unused(card_root)
-        monkeypatch.setattr("sys.stdin", type("FakeTTY", (), {"isatty": lambda self: True})())
+        monkeypatch.setattr("sys.stdin", MagicMock(**{"isatty.return_value": True}))
         main([str(card_root), "--move", "--json"])
         out = capsys.readouterr().out
         assert "Moved 1 files" in out
 
-    def test_summary_shows_broken_refs(self, card_root: Path, capsys):
+    def test_summary_shows_broken_refs(self, card_root: Path, capsys: pytest.CaptureFixture[str]):
         _write_xml(
             card_root / "SONGS" / "S.XML",
             """
@@ -147,7 +155,9 @@ class TestCliClean:
         out = capsys.readouterr().out
         assert "Broken refs" in out
 
-    def test_summary_shows_orphan_presets(self, card_root: Path, capsys):
+    def test_summary_shows_orphan_presets(
+        self, card_root: Path, capsys: pytest.CaptureFixture[str]
+    ):
         _write_xml(
             card_root / "KITS" / "ORPHAN.XML",
             """
@@ -158,7 +168,7 @@ class TestCliClean:
         out = capsys.readouterr().out
         assert "Orphan presets" in out
 
-    def test_list_missing_only(self, card_root: Path, capsys):
+    def test_list_missing_only(self, card_root: Path, capsys: pytest.CaptureFixture[str]):
         _write_xml(
             card_root / "SONGS" / "S.XML",
             """
@@ -170,7 +180,7 @@ class TestCliClean:
         assert "Broken references" in out
         assert "GONE.WAV" in out
 
-    def test_list_presets_only(self, card_root: Path, capsys):
+    def test_list_presets_only(self, card_root: Path, capsys: pytest.CaptureFixture[str]):
         _write_xml(
             card_root / "KITS" / "ORPHAN.XML",
             """
@@ -182,7 +192,7 @@ class TestCliClean:
         assert "Orphan presets" in out
         assert "ORPHAN.XML" in out
 
-    def test_list_clean_card(self, card_root: Path, capsys):
+    def test_list_clean_card(self, card_root: Path, capsys: pytest.CaptureFixture[str]):
         (card_root / "SAMPLES" / "RECORD" / "A.WAV").touch()
         _write_xml(
             card_root / "SONGS" / "S.XML",
@@ -198,13 +208,13 @@ class TestCliClean:
 class TestMoveUnused:
     def test_skips_sample_missing_on_disk(self, card_root: Path):
         report = CardReport(unused_samples={"SAMPLES/RECORD/GHOST.WAV"})
-        moved = _move_unused(card_root, report)
+        moved = move_unused(card_root, report)
         assert moved == 0
 
     def test_moves_existing_sample(self, card_root: Path):
         (card_root / "SAMPLES" / "RECORD" / "A.WAV").write_bytes(b"\x00")
         report = CardReport(unused_samples={"SAMPLES/RECORD/A.WAV"})
-        moved = _move_unused(card_root, report)
+        moved = move_unused(card_root, report)
         assert moved == 1
         assert (card_root / "SAMPLES" / "_UNUSED" / "RECORD" / "A.WAV").exists()
 
@@ -223,48 +233,48 @@ class TestFormatBytes:
         ],
     )
     def test_formats_each_magnitude(self, n: int, expected: str):
-        assert _format_bytes(n) == expected
+        assert format_bytes(n) == expected
 
 
 @pytest.fixture()
-def _fake_tty():
+def fake_tty():
     with patch("sys.stdin") as mock_stdin:
         mock_stdin.isatty.return_value = True
         yield
 
 
-@pytest.mark.usefixtures("_fake_tty")
+@pytest.mark.usefixtures("fake_tty")
 class TestPromptForCard:
     def test_uses_folder_picker(self, tmp_path: Path):
-        with patch("deluge_tools.cli_clean._browse_for_folder", return_value=tmp_path):
-            result = _prompt_for_card()
+        with patch("deluge_tools.cli_clean.browse_for_folder", return_value=tmp_path):
+            result = prompt_for_card()
         assert result == tmp_path
 
     def test_falls_back_to_input_on_cancel(self, tmp_path: Path):
         with (
-            patch("deluge_tools.cli_clean._browse_for_folder", return_value=None),
+            patch("deluge_tools.cli_clean.browse_for_folder", return_value=None),
             patch("builtins.input", return_value=str(tmp_path)),
         ):
-            result = _prompt_for_card()
+            result = prompt_for_card()
         assert result == tmp_path
 
     def test_falls_back_to_input_when_selection_missing(self, tmp_path: Path):
         ghost = tmp_path / "does-not-exist"
         with (
-            patch("deluge_tools.cli_clean._browse_for_folder", return_value=ghost),
+            patch("deluge_tools.cli_clean.browse_for_folder", return_value=ghost),
             patch("builtins.input", return_value=str(tmp_path)),
         ):
-            result = _prompt_for_card()
+            result = prompt_for_card()
         assert result == tmp_path
 
-    def test_input_path_missing_exits(self, tmp_path: Path, capsys):
+    def test_input_path_missing_exits(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         ghost = tmp_path / "does-not-exist"
         with (
-            patch("deluge_tools.cli_clean._browse_for_folder", return_value=None),
+            patch("deluge_tools.cli_clean.browse_for_folder", return_value=None),
             patch("builtins.input", return_value=str(ghost)),
             pytest.raises(SystemExit) as exc,
         ):
-            _prompt_for_card()
+            prompt_for_card()
         assert exc.value.code == 1
         assert "does not exist" in capsys.readouterr().err
 
@@ -272,4 +282,4 @@ class TestPromptForCard:
         with patch("sys.stdin") as mock_stdin:
             mock_stdin.isatty.return_value = False
             with pytest.raises(SystemExit):
-                _prompt_for_card()
+                prompt_for_card()

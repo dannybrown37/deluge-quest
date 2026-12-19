@@ -1,5 +1,6 @@
 <script lang="ts">
 import { trackToolAction } from "../lib/analytics";
+import { errorMessage } from "../lib/errors";
 import { convertMidiToDelugeXml, loadPyodide } from "../lib/pyodide";
 
 type State = "idle" | "loading" | "processing" | "done" | "error";
@@ -35,9 +36,9 @@ async function convert(name: string, bytes: ArrayBuffer) {
     progress = "Done";
     progressPct = 100;
     trackToolAction("import", "convert");
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Conversion failed";
+    errorMsg = errorMessage(e, "Conversion failed");
     trackToolAction("import", "convert_error");
   }
 }

@@ -3,6 +3,7 @@ import { onDestroy } from "svelte";
 import { trackToolAction } from "../lib/analytics";
 import { cardStore } from "../lib/cardStore";
 import { DEMO_SONG, fetchDemoXml } from "../lib/demoSong";
+import { errorMessage } from "../lib/errors";
 import {
   convertToMusicXML,
   inspectSong,
@@ -378,9 +379,9 @@ async function inspect(name: string, xmlContent: string) {
     status = "done";
     progressPct = 100;
     trackToolAction("preview", "inspect");
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Failed to parse song";
+    errorMsg = errorMessage(e, "Failed to parse song");
     trackToolAction("preview", "inspect_error");
   }
 }
@@ -441,9 +442,9 @@ async function loadDemo() {
   try {
     const xml = await fetchDemoXml();
     inspect(DEMO_SONG.fileName, xml);
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Failed to load demo song";
+    errorMsg = errorMessage(e, "Failed to load demo song");
   } finally {
     loadingDemo = false;
   }
@@ -464,8 +465,8 @@ async function convertToScore() {
     a.click();
     URL.revokeObjectURL(url);
     trackToolAction("preview", "convert_score");
-  } catch (e: any) {
-    errorMsg = `Score conversion failed: ${e.message}`;
+  } catch (e) {
+    errorMsg = `Score conversion failed: ${errorMessage(e, "unknown error")}`;
   } finally {
     converting = false;
   }
