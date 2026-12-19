@@ -233,6 +233,7 @@ playback, and listen duration — see CLAUDE.md for the full event table.
 just web-test              # vitest unit tests (lib + components)
 just web-test-pyodide      # real-Pyodide integration test (slow, network)
 just coverage              # merged Python + JS coverage report
+just check                 # lint, types and tests, with the line-coverage floors
 ```
 
 - Every file in `web/src/lib/` has 100% line coverage

@@ -16,6 +16,7 @@
     "lint": "biome check src/",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "test:integration": "vitest run --coverage --config vitest.integration.config.ts"
   },
   "dependencies": {

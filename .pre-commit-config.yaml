@@ -37,8 +37,8 @@ repos:
       - id: ruff-format
       - id: biome
         args: [--dir=web]
-        files: ^web/
-        exclude: ^web/public/py/
+        # Only what web/biome.json includes; Biome errors when every staged file is outside it.
+        files: ^web/(src/|astro\.config\.mjs$)
 
   - repo: https://github.com/commitizen-tools/commitizen
     rev: v4.17.0
