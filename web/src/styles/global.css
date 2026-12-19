@@ -166,7 +166,9 @@ a:hover {
   text-decoration: underline;
 }
 /* Links inside running text need more than color to stand out. */
-:where(main, footer) :is(p, td, .prose li, .changelog-body li) a {
+:where(main, footer)
+  :is(p, td, .prose li, .changelog-body li, .page-details li, .credit)
+  a {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
