@@ -14,15 +14,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <section class="info">
     <div class="info-inner">
       <div class="info-block">
-        <h3>How it works</h3>
+        <h2>How it works</h2>
         <p>Drop a <code>.mid</code> file. Each MIDI track becomes a Deluge synth instrument with its notes placed in the arrangement timeline. BPM is read from the MIDI tempo map.</p>
       </div>
       <div class="info-block">
-        <h3>What you get</h3>
+        <h2>What you get</h2>
         <p>A Deluge <code>.XML</code> song file ready for your SD card's <code>SONGS</code> folder. Open it on the Deluge and you'll see the arrangement with all tracks and notes in place.</p>
       </div>
       <div class="info-block">
-        <h3>Privacy</h3>
+        <h2>Privacy</h2>
         <p>Your file is processed entirely in-browser using Python compiled to WebAssembly. Nothing is uploaded anywhere. First load downloads the runtime (~15MB, cached after that).</p>
       </div>
     </div>
@@ -65,7 +65,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
     gap: 2rem;
   }
-  .info-block h3 {
+  .info-block h2 {
     font-family: 'DM Mono', monospace;
     font-size: 0.85rem;
     font-weight: 500;

@@ -959,7 +959,7 @@ onDestroy(() => {
                   x={clip.x + 5}
                   y={track.y + TRACK_HEIGHT / 2 + 3}
                   class="clip-label"
-                  fill="var(--ground)"
+                  fill="var(--on-accent)"
                   style="pointer-events: none"
                 >{clip.noteCount}n</text>
               {/if}
@@ -1040,7 +1040,7 @@ onDestroy(() => {
     flex-wrap: wrap;
   }
   .demo-cta-listen {
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: 0.85rem;
     text-decoration: none;
   }
@@ -1068,7 +1068,7 @@ onDestroy(() => {
   }
   .resume-banner-arrow {
     font-family: 'DM Mono', monospace;
-    color: var(--accent);
+    color: var(--accent-text);
     flex-shrink: 0;
   }
   .card-hint {
@@ -1077,7 +1077,7 @@ onDestroy(() => {
     margin-bottom: 1rem;
   }
   .card-hint a {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .card-picker {
     border: 1px solid var(--border);
@@ -1098,7 +1098,7 @@ onDestroy(() => {
     margin-bottom: 0.6rem;
   }
   .card-picker-sub a {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .card-picker-list {
     list-style: none;
@@ -1123,12 +1123,11 @@ onDestroy(() => {
   }
   .card-picker-item:hover {
     background: var(--accent-dim);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .card-picker-hint {
     font-size: 0.78rem;
     color: var(--text-secondary);
-    opacity: 0.7;
   }
   .card-reconnect {
     width: 100%;
@@ -1179,7 +1178,6 @@ onDestroy(() => {
     font-size: 0.8rem;
     color: var(--text-secondary);
     margin-top: 0.75rem;
-    opacity: 0.7;
   }
 
   .status-card, .error-card {
@@ -1482,7 +1480,6 @@ onDestroy(() => {
     font-family: 'DM Mono', monospace;
     font-size: 0.58rem;
     color: var(--text-secondary);
-    opacity: 0.7;
     line-height: 1;
   }
 
@@ -1572,10 +1569,10 @@ onDestroy(() => {
   }
 
   .error-card {
-    border-color: #c47a7a;
+    border-color: var(--danger);
   }
   .error-msg {
-    color: #c47a7a;
+    color: var(--danger);
     margin-bottom: 1rem;
     font-size: 0.9rem;
   }
@@ -1680,7 +1677,6 @@ onDestroy(() => {
   .track-row-detail {
     color: var(--text-secondary);
     font-size: 0.72rem;
-    opacity: 0.7;
   }
   .track-row-notes {
     color: var(--text-secondary);
@@ -1706,8 +1702,8 @@ onDestroy(() => {
     color: var(--teal);
   }
   .track-mute-btn--active {
-    background: #c47a7a;
-    border-color: #c47a7a;
+    background: var(--danger);
+    border-color: var(--danger);
     color: var(--ground);
   }
   .track-volume-slider {

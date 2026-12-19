@@ -164,6 +164,20 @@ describe("DelugeUI", () => {
       expect(container.querySelectorAll(".pad")).toHaveLength(8 * (16 + 2));
     });
 
+    it("keeps 8 pads of every sound and all 16 sidebar pads on a phone", () => {
+      const { container } = render(DelugeUI);
+      const phonePads = [
+        ...container.querySelectorAll(".pad:not(.pad--wide-only)"),
+      ];
+      const perName = Map.groupBy(phonePads, (p) =>
+        p.getAttribute("aria-label"),
+      );
+      for (let i = 0; i < 8; i++)
+        expect(perName.get(`sound${i}`)).toHaveLength(8);
+      expect(phonePads).toHaveLength(8 * (8 + 2));
+      expect(container.querySelectorAll(".pad-name")).toHaveLength(8);
+    });
+
     it("fills the main grid with the 8 drum sounds, one per 4x4 block", () => {
       render(DelugeUI);
       for (let i = 0; i < 8; i++) {

@@ -264,7 +264,7 @@ const canonicalURL = new URL(Astro.url.pathname, "https://deluge.quest");
     z-index: 200;
     padding: 0.5rem 1rem;
     background: var(--accent);
-    color: var(--ground);
+    color: var(--on-accent);
     font-family: 'DM Mono', monospace;
     font-size: 0.85rem;
     border-radius: 0 0 6px 6px;
@@ -301,7 +301,7 @@ const canonicalURL = new URL(Astro.url.pathname, "https://deluge.quest");
   }
   .nav-brand:hover { text-decoration: none; }
   .nav-brand:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 4px;
     border-radius: 4px;
   }
@@ -337,7 +337,7 @@ const canonicalURL = new URL(Astro.url.pathname, "https://deluge.quest");
     text-decoration: none;
   }
   .nav-link:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   /* Theme toggle */
@@ -358,7 +358,7 @@ const canonicalURL = new URL(Astro.url.pathname, "https://deluge.quest");
     color: var(--text);
   }
   .theme-toggle:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   .theme-icon {
@@ -393,7 +393,7 @@ const canonicalURL = new URL(Astro.url.pathname, "https://deluge.quest");
     color: var(--text);
   }
   .nav-site-toggle:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   .nav-site-dropdown {
@@ -437,7 +437,7 @@ const canonicalURL = new URL(Astro.url.pathname, "https://deluge.quest");
     cursor: pointer;
   }
   .nav-toggle:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   .nav-toggle-bar {
@@ -493,7 +493,7 @@ const canonicalURL = new URL(Astro.url.pathname, "https://deluge.quest");
       font-family: 'DM Mono', monospace;
       font-size: 0.7rem;
       font-weight: 500;
-      color: var(--accent);
+      color: var(--accent-text);
       text-transform: uppercase;
       letter-spacing: 0.08em;
       padding: 0.75rem 0 0.2rem;
@@ -599,15 +599,15 @@ const canonicalURL = new URL(Astro.url.pathname, "https://deluge.quest");
   .mini-time {
     font-family: 'DM Mono', monospace;
     font-size: 0.6rem;
-    color: #777;
+    color: #8a8a8a;
     flex-shrink: 0;
   }
   .mini-home-link {
-    color: var(--accent);
+    color: #D4A847;
     text-decoration: none;
     font-size: 1rem;
     flex-shrink: 0;
-    opacity: 0.6;
+    opacity: 0.85;
     transition: opacity 0.15s;
   }
   .mini-home-link:hover { opacity: 1; }

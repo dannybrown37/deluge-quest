@@ -92,11 +92,15 @@
   --accent: #c4942a;
   --accent-hover: #b0842a;
   --accent-dim: #c4942a1a;
-  --teal: #3a7b7c;
-  --teal-dim: #3a7b7c18;
+  --teal: #2c6566;
+  --teal-dim: #2c656618;
   --border: #d0cdc5;
   --code-bg: #e0ddd6;
-  --text-on-color: #fafaf8;
+  --accent-text: #7a5810;
+  --on-accent: #1a1a1e;
+  --danger: #963c3c;
+  --info: #3d5f8a;
+  --violet: #7445a0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -104,7 +108,7 @@
     --ground: #1e1d22;
     --surface: #27262c;
     --text: #e0ddd6;
-    --text-secondary: #8a877e;
+    --text-secondary: #9c998f;
     --accent: #d4a847;
     --accent-hover: #e0b85a;
     --accent-dim: #d4a84718;
@@ -112,7 +116,11 @@
     --teal-dim: #5aabac14;
     --border: #38373e;
     --code-bg: #24232a;
-    --text-on-color: #fafaf8;
+    --accent-text: #d4a847;
+    --on-accent: #1a1a1e;
+    --danger: #d08e8e;
+    --info: #7a9ec4;
+    --violet: #b088d8;
   }
 }
 
@@ -120,7 +128,7 @@
   --ground: #1e1d22;
   --surface: #27262c;
   --text: #e0ddd6;
-  --text-secondary: #8a877e;
+  --text-secondary: #9c998f;
   --accent: #d4a847;
   --accent-hover: #e0b85a;
   --accent-dim: #d4a84718;
@@ -128,7 +136,11 @@
   --teal-dim: #5aabac14;
   --border: #38373e;
   --code-bg: #24232a;
-  --text-on-color: #fafaf8;
+  --accent-text: #d4a847;
+  --on-accent: #1a1a1e;
+  --danger: #d08e8e;
+  --info: #7a9ec4;
+  --violet: #b088d8;
 }
 
 * {
@@ -147,14 +159,19 @@ body {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
 }
 a:hover {
   text-decoration: underline;
 }
+/* Links inside running text need more than color to stand out. */
+:where(main, footer) :is(p, td, .prose li, .changelog-body li) a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 a:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 

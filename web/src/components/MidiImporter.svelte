@@ -177,7 +177,7 @@ function reset() {
     background: var(--accent-dim);
   }
   .dropzone:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   .dropzone-icon {
@@ -197,7 +197,7 @@ function reset() {
     color: var(--text-secondary);
   }
   .dropzone-browse {
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     text-decoration: underline;
   }
@@ -205,7 +205,6 @@ function reset() {
     font-size: 0.8rem;
     color: var(--text-secondary);
     margin-top: 0.75rem;
-    opacity: 0.7;
   }
 
   .status-card, .result-card, .error-card {
@@ -231,7 +230,7 @@ function reset() {
     transition: color 0.05s;
   }
   .pipeline-step--active {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 500;
   }
   .pipeline-dot {
@@ -294,10 +293,10 @@ function reset() {
   }
 
   .error-card {
-    border-color: #c47a7a;
+    border-color: var(--danger);
   }
   .error-msg {
-    color: #c47a7a;
+    color: var(--danger);
     margin-bottom: 1rem;
     font-size: 0.9rem;
   }
@@ -314,7 +313,7 @@ function reset() {
   }
   .btn-primary {
     background: var(--accent);
-    color: var(--ground);
+    color: var(--on-accent);
   }
   .btn-primary:hover { background: var(--accent-hover); }
   .btn-secondary {

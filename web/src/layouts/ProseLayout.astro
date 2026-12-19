@@ -81,7 +81,7 @@ const { title, description } = Astro.props.frontmatter ?? Astro.props;
   }
   .prose ul > li::before {
     content: "→ ";
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .prose ol {
     padding-left: 1.5rem;
@@ -99,7 +99,7 @@ const { title, description } = Astro.props.frontmatter ?? Astro.props;
     font-weight: 500;
     margin-top: 1.25rem;
     margin-bottom: 0.3rem;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .prose code {
     font-family: 'DM Mono', monospace;
@@ -145,7 +145,7 @@ const { title, description } = Astro.props.frontmatter ?? Astro.props;
     padding: 0 0.3rem;
     font: inherit;
     font-size: 0.8em;
-    color: var(--accent);
+    color: var(--accent-text);
     background: none;
     border: none;
     cursor: pointer;
@@ -158,11 +158,11 @@ const { title, description } = Astro.props.frontmatter ?? Astro.props;
   }
   @media (hover: none) {
     .heading-link {
-      opacity: 0.6;
+      opacity: 1;
     }
   }
   .prose strong {
-    color: var(--text-primary);
+    color: var(--text);
     font-weight: 600;
   }
 </style>

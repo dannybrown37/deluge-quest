@@ -189,7 +189,7 @@ onDestroy(() => {
     border: none;
     cursor: pointer;
     background: var(--accent);
-    color: var(--ground);
+    color: var(--on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -236,7 +236,7 @@ onDestroy(() => {
   .share-btn {
     font-family: 'DM Mono', monospace;
     font-size: 0.8rem;
-    color: var(--accent);
+    color: var(--accent-text);
     background: transparent;
     border: 1px solid var(--accent);
     border-radius: 6px;
@@ -246,7 +246,7 @@ onDestroy(() => {
   }
   .share-btn:hover {
     background: var(--accent);
-    color: var(--ground);
+    color: var(--on-accent);
   }
 
   .credit {
