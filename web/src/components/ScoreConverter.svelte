@@ -340,7 +340,7 @@ function reset() {
     flex-wrap: wrap;
   }
   .demo-cta-listen {
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: 0.85rem;
     text-decoration: none;
   }
@@ -368,7 +368,7 @@ function reset() {
   }
   .resume-banner-arrow {
     font-family: 'DM Mono', monospace;
-    color: var(--accent);
+    color: var(--accent-text);
     flex-shrink: 0;
   }
   .card-hint {
@@ -377,7 +377,7 @@ function reset() {
     margin-bottom: 1rem;
   }
   .card-hint a {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .card-picker {
     border: 1px solid var(--border);
@@ -398,7 +398,7 @@ function reset() {
     margin-bottom: 0.6rem;
   }
   .card-picker-sub a {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .card-picker-list {
     list-style: none;
@@ -423,7 +423,7 @@ function reset() {
   }
   .card-picker-item:hover {
     background: var(--accent-dim);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .card-picker-controls {
     margin-bottom: 0.5rem;
@@ -476,7 +476,6 @@ function reset() {
   .card-picker-hint {
     font-size: 0.78rem;
     color: var(--text-secondary);
-    opacity: 0.7;
   }
 
   .dropzone {
@@ -493,7 +492,7 @@ function reset() {
     background: var(--accent-dim);
   }
   .dropzone:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   .dropzone-icon {
@@ -513,7 +512,7 @@ function reset() {
     color: var(--text-secondary);
   }
   .dropzone-browse {
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     text-decoration: underline;
   }
@@ -521,7 +520,6 @@ function reset() {
     font-size: 0.8rem;
     color: var(--text-secondary);
     margin-top: 0.75rem;
-    opacity: 0.7;
   }
 
   .status-card, .result-card, .error-card {
@@ -547,7 +545,7 @@ function reset() {
     transition: color 0.05s;
   }
   .pipeline-step--active {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 500;
   }
   .pipeline-dot {
@@ -610,10 +608,10 @@ function reset() {
   }
 
   .error-card {
-    border-color: #c47a7a;
+    border-color: var(--danger);
   }
   .error-msg {
-    color: #c47a7a;
+    color: var(--danger);
     margin-bottom: 1rem;
     font-size: 0.9rem;
   }
@@ -630,7 +628,7 @@ function reset() {
   }
   .btn-primary {
     background: var(--accent);
-    color: var(--ground);
+    color: var(--on-accent);
   }
   .btn-primary:hover { background: var(--accent-hover); }
   .btn-secondary {

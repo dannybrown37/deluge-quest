@@ -141,6 +141,7 @@ per audio file for shareable song links.
 | `padSounds.ts` | 8 Web Audio synth percussion sounds (kick, snare, hat, clap, tom, zap, blip, sweep) for the DelugeUI pad grid on `/songs/[slug]` pages. Velocity-to-glow mapping |
 | `audioVisualizer.ts` | Canvas-based audio visualizer using `AnalyserNode` — frequency bars (gold/teal) when music plays, ambient wave when idle. Used on home page below the Deluge grid |
 | `homeAudio.ts` | Singleton `homeAudio` — the site-wide `<audio>` player + Web Audio FX chain (filter, reverb, delay, analyser), song list, MediaSession wiring. Shared by the home page, the mini-player in `BaseLayout`, and `/songs/[slug]`. Also emits the song analytics events |
+| `padLayout.ts` | `phoneCell(row, col)` — where each home-page drum pad sits on a phone (≤520px), or null if hidden. Phones show 8 of 16 velocities per sound so pads stay over the 24px touch minimum |
 | `screenGuard.ts` | `shouldSyncScreen(state)` — decides whether the DelugeUI screen may revert to song info, or is currently claimed by a held knob value or a hovered pad |
 | `errors.ts` | `errorMessage(thrown, fallback)` and `isAbortError(thrown)` — narrow an `unknown` caught value without `any` |
 | `analytics.ts` | Vercel Web Analytics wrapper. `track()` (never throws), `trackToolVisit()`, `trackToolAction()`, plus pure `crossedMarks()`/`percentPlayed()` for listen milestones |
@@ -328,7 +329,8 @@ than the completion event already does.
 
 ### Design System
 - **Typography:** DM Mono (headers, code, labels) + DM Sans (body, UI) — self-hosted woff2 in `public/fonts/`, no Google Fonts CDN
-- **Palette:** Gold accent (#D4A847 dark / #C4942A light), charcoal ground (#131316 dark / #F2F0EB light), teal secondary (#5AABAC / #3A7B7C)
+- **Palette:** Gold accent (#D4A847 dark / #C4942A light), charcoal ground (#131316 dark / #F2F0EB light), teal secondary (#5AABAC / #2C6566)
+- **Text colors:** use `--accent-text` for gold text and `--on-accent` for text on a gold fill; `--accent` is for fills and borders only (it is 2.4:1 on the light ground). `src/styles/contrast.test.ts` holds every text pair at WCAG AA (4.5:1)
 - **Theme:** Light/dark/system toggle in nav (cycles system→light→dark). Render-blocking `is:inline` script in `<head>` reads `localStorage('theme')` before paint. CSS uses `data-theme` attribute on `:root`.
 - **Spacing:** `--space-1` (0.25rem) through `--space-8` (4rem) defined in `global.css :root`
 

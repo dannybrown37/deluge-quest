@@ -1247,7 +1247,7 @@ function reset() {
 
         {#if keyMatrix.roots.length > 0}
           <div class="key-matrix">
-            <h4 class="matrix-title">Key usage</h4>
+            <h2 class="matrix-title">Key usage</h2>
             <div class="matrix-wrap">
               <table class="matrix-table">
                 <thead>
@@ -1309,7 +1309,7 @@ function reset() {
     background: var(--accent-dim);
   }
   .dropzone:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   .dropzone-icon {
@@ -1330,7 +1330,7 @@ function reset() {
     color: var(--text-secondary);
   }
   .dropzone-browse {
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     text-decoration: underline;
   }
@@ -1338,13 +1338,12 @@ function reset() {
     background: none;
     border: none;
     font: inherit;
-    padding: 0;
+    padding: 0.25rem 0;
   }
   .dropzone-hint {
     font-size: 0.8rem;
     color: var(--text-secondary);
     margin-top: 0.75rem;
-    opacity: 0.7;
   }
 
   .demo-cta {
@@ -1384,7 +1383,7 @@ function reset() {
     transition: color 0.05s;
   }
   .pipeline-step--active {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 500;
   }
   .pipeline-dot {
@@ -1550,7 +1549,6 @@ function reset() {
   .folder-count {
     margin-left: auto;
     font-size: 0.75rem;
-    opacity: 0.6;
   }
 
   .table-wrap {
@@ -1637,7 +1635,7 @@ function reset() {
     border: 1px solid var(--accent);
     border-radius: 3px;
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.05s, background 0.05s, color 0.05s;
@@ -1648,7 +1646,7 @@ function reset() {
   }
   .score-btn:hover {
     background: var(--accent);
-    color: var(--ground);
+    color: var(--on-accent);
   }
   .score-btn--busy {
     opacity: 1;
@@ -1673,11 +1671,11 @@ function reset() {
     color: var(--ground);
   }
   .delete-btn {
-    border-color: #c47a7a;
-    color: #c47a7a;
+    border-color: var(--danger);
+    color: var(--danger);
   }
   .delete-btn:hover:not(:disabled) {
-    background: #c47a7a;
+    background: var(--danger);
     color: var(--ground);
   }
   .delete-btn:disabled {
@@ -1703,11 +1701,11 @@ function reset() {
     padding: 0.05rem 0.1rem;
     line-height: 1.2;
   }
-  .type-badge--synth { color: #D4A847; }
-  .type-badge--kit { color: #5AABAC; }
-  .type-badge--midi { color: #7A9EC4; }
-  .type-badge--cv { color: #A87AD4; }
-  .type-badge--audio { color: #C47A7A; }
+  .type-badge--synth { color: var(--accent-text); }
+  .type-badge--kit { color: var(--teal); }
+  .type-badge--midi { color: var(--info); }
+  .type-badge--cv { color: var(--violet); }
+  .type-badge--audio { color: var(--danger); }
   .cell-center {
     text-align: center;
   }
@@ -1727,7 +1725,7 @@ function reset() {
     font-style: italic;
   }
   .row--error td {
-    color: #c47a7a;
+    color: var(--danger);
   }
 
   .sort-btn {
@@ -1745,7 +1743,7 @@ function reset() {
     color: var(--text);
   }
   .sort-btn--active {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .sort-arrow {
     font-size: 0.6rem;
@@ -1768,13 +1766,13 @@ function reset() {
   }
   .key-error {
     font-size: 0.7rem;
-    color: #c47a7a;
+    color: var(--danger);
     cursor: default;
   }
   .key-chip--active {
     border-color: var(--accent);
     background: var(--accent-dim);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .filter-row--channels {
@@ -1799,7 +1797,7 @@ function reset() {
   }
   .mode-toggle:hover {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .gear-btn {
     background: none;
@@ -1923,7 +1921,7 @@ function reset() {
     border-radius: 3px;
   }
   .matrix-cell--active {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: -1px;
   }
   .matrix-btn {
@@ -1932,7 +1930,7 @@ function reset() {
     font: inherit;
     font-family: 'DM Mono', monospace;
     font-weight: 500;
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     padding: 0.15rem 0.3rem;
     border-radius: 3px;
@@ -1940,14 +1938,14 @@ function reset() {
   }
   .matrix-btn:hover {
     background: var(--accent);
-    color: var(--ground);
+    color: var(--on-accent);
   }
 
   .error-card {
-    border-color: #c47a7a;
+    border-color: var(--danger);
   }
   .error-msg {
-    color: #c47a7a;
+    color: var(--danger);
     margin-bottom: 1rem;
     font-size: 0.9rem;
   }
@@ -1974,7 +1972,7 @@ function reset() {
   .btn-secondary:hover { background: var(--surface); }
   .btn-ghost {
     background: none;
-    color: var(--accent);
+    color: var(--accent-text);
     border: none;
     padding: 0.4rem 0.5rem;
     font-size: 0.75rem;

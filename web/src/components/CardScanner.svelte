@@ -1595,7 +1595,7 @@ async function playSample(samplePath: string) {
       {:else if listCategory === "songs"}
         <div class="list-group">
           <div class="songs-header">
-            <h4 class="list-heading">Organize songs</h4>
+            <h3 class="list-heading">Organize songs</h3>
             <div class="songs-header-actions">
               <button
                 class="btn btn-secondary btn-sm"
@@ -1728,7 +1728,7 @@ async function playSample(samplePath: string) {
             </div>
           {:else}
             {#if filteredDelugeOnlySongs.length > 0}
-              <h5 class="list-subheading">Deluge-only ({filteredDelugeOnlySongs.length})</h5>
+              <h4 class="list-subheading">Deluge-only ({filteredDelugeOnlySongs.length})</h4>
               <div class="file-tree">
                 {#each filteredDelugeOnlySongs as song}
                   {@const moveResult = movedSongs.get(song)}
@@ -1753,7 +1753,7 @@ async function playSample(samplePath: string) {
             {/if}
 
             {#if filteredExternalSongs.length > 0}
-              <h5 class="list-subheading">External gear ({filteredExternalSongs.length})</h5>
+              <h4 class="list-subheading">External gear ({filteredExternalSongs.length})</h4>
               <div class="file-tree">
                 {#each filteredExternalSongs as song}
                   {@const moveResult = movedSongs.get(song)}
@@ -1788,7 +1788,7 @@ async function playSample(samplePath: string) {
           {#if report.unusedSamples.length > 0}
             <div class="analysis-section">
               <div class="songs-header">
-                <h4 class="list-heading">Unused samples ({report.unusedSamples.length})</h4>
+                <h3 class="list-heading">Unused samples ({report.unusedSamples.length})</h3>
                 <span class="stat-label">{formatBytes(report.reclaimableBytes)} reclaimable</span>
               </div>
               <div class="file-tree">
@@ -1843,7 +1843,7 @@ async function playSample(samplePath: string) {
 
           {#if report.unusedPresets.length > 0}
             <div class="analysis-section">
-              <h4 class="list-heading">Orphan presets ({report.unusedPresets.length})</h4>
+              <h3 class="list-heading">Orphan presets ({report.unusedPresets.length})</h3>
               <div class="file-tree">
                 {#snippet presetChildren(node: FolderNode, path: string)}
                   {#each [...node.children.entries()].sort((a, b) => b[1].totalFiles - a[1].totalFiles) as [name, child]}
@@ -1876,10 +1876,10 @@ async function playSample(samplePath: string) {
               <button class="btn btn-secondary" onclick={findDuplicates}>Find duplicate samples</button>
               <p class="list-subtext">Hashes samples that share a file size to find exact duplicates. Can take a while on large cards.</p>
             {:else if dupStatus === "scanning"}
-              <h4 class="list-heading">Finding duplicates...</h4>
+              <h3 class="list-heading">Finding duplicates...</h3>
               <p class="list-subtext">{dupProgress}</p>
             {:else if report.duplicates.length > 0}
-              <h4 class="list-heading">Duplicate samples ({report.duplicates.length} groups, {formatBytes(report.duplicateWastedBytes)} wasted)</h4>
+              <h3 class="list-heading">Duplicate samples ({report.duplicates.length} groups, {formatBytes(report.duplicateWastedBytes)} wasted)</h3>
               <div class="dup-list">
                 {#each report.duplicates as group, i}
                   <div class="dup-group">
@@ -1910,7 +1910,7 @@ async function playSample(samplePath: string) {
           {#if report.invalidXml.length > 0}
             <div class="analysis-section">
               <div class="songs-header">
-                <h4 class="list-heading">Invalid XML files ({report.invalidXml.length})</h4>
+                <h3 class="list-heading">Invalid XML files ({report.invalidXml.length})</h3>
                 {#if canWrite && report.invalidXml.some(f => f.autoFixable && !fixedXmlFiles.has(f.path))}
                   <button class="btn btn-secondary btn-sm" onclick={fixAllXml}>Fix all</button>
                 {/if}
@@ -1948,7 +1948,7 @@ async function playSample(samplePath: string) {
 
           {#if report.missingReferences.length > 0}
             <div class="analysis-section">
-              <h4 class="list-heading">Broken references ({report.missingReferences.length})</h4>
+              <h3 class="list-heading">Broken references ({report.missingReferences.length})</h3>
               <p class="list-subtext">Samples referenced in song/kit/preset XML but not found on the card.</p>
               <div class="file-tree">
                 {#each report.missingReferences as ref}
@@ -1997,7 +1997,7 @@ async function playSample(samplePath: string) {
     background: var(--accent-dim);
   }
   .dropzone:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   .dropzone-icon {
@@ -2018,7 +2018,7 @@ async function playSample(samplePath: string) {
     color: var(--text-secondary);
   }
   .dropzone-browse {
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     text-decoration: underline;
     background: none;
@@ -2030,10 +2030,9 @@ async function playSample(samplePath: string) {
     font-size: 0.8rem;
     color: var(--text-secondary);
     margin-top: 0.75rem;
-    opacity: 0.7;
   }
   .dropzone-hint-warn {
-    color: var(--accent);
+    color: var(--accent-text);
     opacity: 1;
   }
 
@@ -2100,8 +2099,8 @@ async function playSample(samplePath: string) {
     font-weight: 500;
     color: var(--text);
   }
-  .stat--warn .stat-value { color: var(--accent); }
-  .stat--error .stat-value { color: #c47a7a; }
+  .stat--warn .stat-value { color: var(--accent-text); }
+  .stat--error .stat-value { color: var(--danger); }
   .stat--clickable {
     cursor: pointer;
     background: none;
@@ -2152,7 +2151,7 @@ async function playSample(samplePath: string) {
   }
   .list-tab:hover { color: var(--text); }
   .list-tab--active {
-    color: var(--accent);
+    color: var(--accent-text);
     border-bottom-color: var(--accent);
   }
   .list-group {
@@ -2175,7 +2174,6 @@ async function playSample(samplePath: string) {
   .broken-ref-path {
     font-size: 0.65rem;
     color: var(--text-secondary);
-    opacity: 0.7;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2229,7 +2227,7 @@ async function playSample(samplePath: string) {
   }
   .btn-primary {
     background: var(--teal);
-    color: var(--text-on-color);
+    color: var(--ground);
     border-color: var(--teal);
   }
   .tree-dir-row {
@@ -2261,7 +2259,7 @@ async function playSample(samplePath: string) {
     text-align: left;
   }
   .tree-dir:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .tree-arrow {
     width: 0.8rem;
@@ -2302,9 +2300,8 @@ async function playSample(samplePath: string) {
   }
   .tree-file-size {
     font-size: 0.65rem;
-    color: var(--text-muted, #888);
+    color: var(--text-secondary);
     flex-shrink: 0;
-    opacity: 0.7;
   }
   .tree-file-badge {
     font-size: 0.65rem;
@@ -2315,11 +2312,11 @@ async function playSample(samplePath: string) {
     flex-shrink: 0;
   }
   .tree-file-badge--error {
-    color: #c47a7a;
-    border-color: #c47a7a;
+    color: var(--danger);
+    border-color: var(--danger);
   }
   .tree-file-badge--firmware {
-    color: var(--text-muted, #888);
+    color: var(--text-secondary);
     border-color: var(--border);
   }
   .list-subtext {
@@ -2344,11 +2341,11 @@ async function playSample(samplePath: string) {
     line-height: 1;
   }
   .play-btn:hover {
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
   }
   .play-btn--active {
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
     background: var(--accent-dim);
   }
@@ -2369,8 +2366,8 @@ async function playSample(samplePath: string) {
     line-height: 1;
   }
   .move-btn:hover {
-    color: #c47a7a;
-    border-color: #c47a7a;
+    color: var(--danger);
+    border-color: var(--danger);
   }
   .move-btn:disabled {
     opacity: 0.4;
@@ -2435,9 +2432,9 @@ async function playSample(samplePath: string) {
     color: var(--text-secondary);
   }
 
-  .error-card { border-color: #c47a7a; }
+  .error-card { border-color: var(--danger); }
   .error-msg {
-    color: #c47a7a;
+    color: var(--danger);
     margin-bottom: 1rem;
     font-size: 0.9rem;
   }
@@ -2461,7 +2458,7 @@ async function playSample(samplePath: string) {
   .btn-secondary:hover { background: var(--surface); }
   .btn-ghost {
     background: none;
-    color: var(--accent);
+    color: var(--accent-text);
     border: none;
     padding: 0.4rem 0.5rem;
     font-size: 0.75rem;
@@ -2547,7 +2544,7 @@ async function playSample(samplePath: string) {
   .channel-chip--active {
     border-color: var(--accent);
     background: var(--accent-dim);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .filter-label {
     font-family: 'DM Mono', monospace;
@@ -2568,7 +2565,7 @@ async function playSample(samplePath: string) {
   }
   .mode-toggle:hover {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .gear-btn {
     background: none;

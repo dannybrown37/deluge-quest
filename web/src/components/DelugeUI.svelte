@@ -3,6 +3,7 @@ import { navigate } from "astro:transitions/client";
 import { onDestroy, onMount } from "svelte";
 import { AudioVisualizer, type VisualizerMode } from "../lib/audioVisualizer";
 import { homeAudio } from "../lib/homeAudio";
+import { phoneCell } from "../lib/padLayout";
 import {
   glowForVelocity,
   PAD_SOUNDS,
@@ -194,6 +195,8 @@ async function stepSong(delta: number) {
 }
 
 const DESIGN_WIDTH = 900;
+// Pads sit ~44.7px apart in the 900px design; below this scale they drop under 24px.
+const MIN_SCALE = 0.55;
 const FOOTER_RESERVE = 50;
 let wrapperWidth = DESIGN_WIDTH;
 let housingHeight = 0;
@@ -212,7 +215,7 @@ function resizeVisualizer() {
 
 $: heightScale =
   housingHeight > 0 && availableHeight > 200
-    ? availableHeight / housingHeight
+    ? Math.max(MIN_SCALE, availableHeight / housingHeight)
     : 1;
 $: scale = Math.min(1, wrapperWidth / DESIGN_WIDTH, heightScale);
 $: offsetX = (wrapperWidth - DESIGN_WIDTH * scale) / 2;
@@ -307,6 +310,13 @@ const FUTURE_TOOLS: {
     color: AUDITION_PALETTE[7],
   },
 ];
+
+function phoneStyle(pad: Pad): string {
+  const cell = phoneCell(pad.row, pad.col);
+  return cell
+    ? `; --phone-row: ${cell.row + 1}; --phone-col: ${cell.col + 1}`
+    : "";
+}
 
 function soundAt(r: number, c: number): number {
   const blockRow = Math.floor(r / 4);
@@ -1026,21 +1036,22 @@ onMount(() => {
             class="pad"
             class:pad--lit={pad.glowIntensity > 0}
             class:pad--clickable={!!pad.link || pad.soundIndex !== undefined}
-            style="--glow-color: {pad.color}; --glow-intensity: {pad.glowIntensity}"
+            class:pad--wide-only={!phoneCell(pad.row, pad.col)}
+            style="--glow-color: {pad.color}; --glow-intensity: {pad.glowIntensity}{phoneStyle(pad)}"
             on:mouseenter={() => handlePadHover(pad)}
             on:mouseleave={handlePadLeave}
             on:click={() => handlePadClick(pad)}
             aria-label={pad.label || `Pad ${pad.row + 1}-${pad.col + 1}`}
             title={pad.label}
-          ></button>
+          >{#if pad.row % 4 === 0 && pad.col % 4 === 0}<span class="pad-name" aria-hidden="true">{pad.label}</span>{/if}</button>
         {/each}
         <div class="grid-gap"></div>
         {#each sidebarPads[r] as pad}
           <button
-            class="pad"
+            class="pad pad--sidebar"
             class:pad--lit={pad.glowIntensity > 0}
             class:pad--clickable={!!pad.link || pad.soundIndex !== undefined}
-            style="--glow-color: {pad.color}; --glow-intensity: {pad.glowIntensity}"
+            style="--glow-color: {pad.color}; --glow-intensity: {pad.glowIntensity}; --phone-row: {pad.row + 1}; --phone-col: {pad.col + 10}"
             on:mouseenter={() => handlePadHover(pad)}
             on:mouseleave={handlePadLeave}
             on:click={() => handlePadClick(pad)}
@@ -1073,10 +1084,10 @@ onMount(() => {
 <div class="viz-container">
   <canvas class="audio-visualizer" bind:this={vizCanvas}></canvas>
   <div class="viz-controls">
-    <button class="viz-toggle" on:click={toggleVizPaused} title={vizPaused ? 'Resume animation' : 'Pause animation'}>
+    <button class="viz-toggle" on:click={toggleVizPaused} title={vizPaused ? 'Resume animation' : 'Pause animation'} aria-label={vizPaused ? 'Resume animation' : 'Pause animation'}>
       {vizPaused ? '⊘' : '≈'}
     </button>
-    <button class="viz-toggle" on:click={toggleVizMode} title="Switch visualizer mode">
+    <button class="viz-toggle" on:click={toggleVizMode} title="Switch visualizer mode" aria-label="Switch visualizer mode">
       {vizMode === 'bars' ? '⊞' : '◯'}
     </button>
   </div>
@@ -1213,7 +1224,7 @@ onMount(() => {
   .btn-label {
     font-family: 'DM Mono', monospace;
     font-size: 0.45rem;
-    color: #666;
+    color: #8A8A8A;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     white-space: nowrap;
@@ -1488,7 +1499,7 @@ onMount(() => {
     display: flex;
     gap: 0.6rem;
     font-size: 0.66rem;
-    color: #6E6A63;
+    color: #8E8A82;
     letter-spacing: 0.06em;
   }
   .song-option.is-cursor .song-meta { color: #9A968E; }
@@ -1545,6 +1556,8 @@ onMount(() => {
       inset 0 1px 0 rgba(255,255,255,0.15),
       0 2px 4px rgba(0,0,0,0.3);
   }
+
+  .pad-name { display: none; }
 
   .grid-labels {
     pointer-events: none;
@@ -1607,9 +1620,9 @@ onMount(() => {
   }
 
   .viz-toggle {
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.12);
-    color: rgba(255,255,255,0.5);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
     font-size: 1rem;
     width: 28px;
     height: 28px;
@@ -1624,8 +1637,8 @@ onMount(() => {
   }
 
   .viz-toggle:hover {
-    background: rgba(255,255,255,0.15);
-    color: rgba(255,255,255,0.8);
+    background: var(--code-bg);
+    color: var(--text);
   }
 
   /* Mobile: much larger buttons at narrow viewports (account for housing scale) */
@@ -1644,6 +1657,34 @@ onMount(() => {
     .btn-label {
       display: none;
     }
+    .pad-grid, .grid-labels {
+      grid-template-columns: repeat(8, minmax(0, 1fr)) 8px repeat(2, minmax(0, 1fr));
+    }
+    .pad-grid { gap: 5px; }
+    .pad {
+      grid-row: var(--phone-row);
+      grid-column: var(--phone-col);
+      border-radius: 6px;
+    }
+    .pad--wide-only, .grid-gap { display: none; }
+    .pad-name {
+      display: block;
+      width: fit-content;
+      margin: auto auto 4px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(8,8,11,0.82);
+      color: #E0DDD6;
+      font-family: 'DM Mono', monospace;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .pad:has(.pad-name) { display: flex; }
+    .grid-labels { gap: 5px; height: 32px; }
+    .grid-label-group { font-size: 22px; letter-spacing: 0; color: rgba(255,255,255,0.7); }
+    .grid-label-group:not([class*="sidebar"]), .grid-labels-gap { display: none; }
+    .grid-label-group--sidebar-left { grid-column: 10; }
+    .grid-label-group--sidebar-right { grid-column: 11; }
   }
 
 </style>
