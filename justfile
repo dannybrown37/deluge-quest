@@ -81,6 +81,10 @@ web-dev:
 web-build:
   cd web && npm run build
 
+# Build, then fail if the home page scores under 95 in Lighthouse (performance, accessibility, best practices)
+web-lighthouse: web-build
+  cd web && node scripts/lighthouse.ts dist
+
 # Lint the web frontend
 web-lint:
   cd web && npm run lint

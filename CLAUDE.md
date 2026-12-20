@@ -86,6 +86,7 @@ web/                    — Astro + Svelte, static, deployed to Vercel
   build-wheel.sh        — packages deluge_tools as the wheel above
   vercel.json           — deploy config
   scripts/vendor-pyodide.mjs — copies Pyodide runtime into public/pyodide/ (predev/prebuild)
+  scripts/lighthouse.ts      — Lighthouse floor on the built site (lighthouse.yml, `just web-lighthouse`)
   vendor/pyodide/       — committed, hash-pinned wheels npm's `pyodide` doesn't ship (micropip,
                           packaging, mido)
 docs/handoffs/          — session handoff notes (BACKLOG.md is the running backlog)
@@ -196,6 +197,10 @@ per audio file for shareable song links.
 - **Line-coverage floors** — CI and `just check` fail below them: `fail_under` in
   `pyproject.toml` and `thresholds.lines` in `web/vitest.config.ts`. Raise them as coverage
   grows; never lower one to make a change pass. Write the missing tests.
+- **Lighthouse floor** — `.github/workflows/lighthouse.yml` (PRs that touch `web/`) builds the site
+  and runs `web/scripts/lighthouse.ts dist`: 95 in performance, accessibility and best practices on
+  the home page, median of 3 mobile runs after a warm-up. Same locally: `just web-lighthouse`. The
+  script is a copy of tarn's; keep them in step. Never lower the floor, fix the page.
 - **Svelte component testing** — `@testing-library/svelte` + `@sveltejs/vite-plugin-svelte`
   (already a transitive dep via `@astrojs/svelte`) are wired into `web/vitest.config.ts`.
   Two non-obvious pieces were required to make `.svelte` files importable in tests at all:
