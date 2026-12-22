@@ -23,6 +23,7 @@ const manifest = JSON.parse(
 );
 const WHEEL_PATH = path.join(PY_DIR, manifest.wheel);
 const VENDOR_DIR = path.resolve(__dirname, "../../vendor/pyodide");
+const SITE_ORIGIN = "http://localhost";
 const FIXTURE_XML_PATH = path.resolve(
   __dirname,
   "../../../tests/fixtures/square_spelunking.XML",
@@ -43,12 +44,23 @@ beforeAll(async () => {
   fixtureXml = fs.readFileSync(FIXTURE_XML_PATH, "utf-8");
 
   // In the browser, the bridges fetch same-origin /pyodide/* (self-hosted,
-  // see scripts/vendor-pyodide.mjs); Node's fetch rejects relative URLs.
-  // Installed before loadPyodide() because Pyodide captures fetch at load.
+  // see scripts/vendor-pyodide.mjs); Node's Request and fetch reject relative
+  // URLs. Installed before loadPyodide() because Pyodide captures fetch at load.
+  const resolveUrl = (input: RequestInfo | URL): RequestInfo | URL =>
+    typeof input === "string" && input.startsWith("/")
+      ? new URL(input, SITE_ORIGIN)
+      : input;
+  globalThis.Request = class extends Request {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(resolveUrl(input), init);
+    }
+  };
   const realFetch = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = input instanceof Request ? input.url : String(input);
-    if (!url.startsWith("/pyodide/")) return realFetch(input, init);
+    const url =
+      input instanceof Request ? input.url : String(resolveUrl(input));
+    if (!url.startsWith(`${SITE_ORIGIN}/pyodide/`))
+      return realFetch(input, init);
     const bytes = fs.readFileSync(path.join(VENDOR_DIR, path.basename(url)));
     return new Response(bytes);
   }) as typeof fetch;
