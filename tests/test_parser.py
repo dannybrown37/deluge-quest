@@ -6,8 +6,9 @@ import pytest
 from deluge_tools.parser import (
     EnvelopePatch,
     Note,
-    _parse_clip_sound_params,
+    Song,
     parse_clip_instances,
+    parse_clip_sound_params,
     parse_note_data,
     parse_note_data_with_lift,
     parse_song,
@@ -93,29 +94,29 @@ class TestParseClipInstances:
 
 class TestParseSong:
     @pytest.fixture
-    def song(self):
+    def song(self) -> Song:
         return parse_song(SAMPLE_SONG)
 
-    def test_loads_metadata(self, song):
+    def test_loads_metadata(self, song: Song):
         assert song.root_note == -5
         assert song.mode_notes == [0, 2, 3, 5, 7, 8, 10, 11]
         assert song.firmware_version == "3.0.0"
 
-    def test_finds_instruments(self, song):
+    def test_finds_instruments(self, song: Song):
         assert len(song.instruments) > 0
 
-    def test_finds_clips(self, song):
+    def test_finds_clips(self, song: Song):
         assert len(song.clips) > 0
 
-    def test_arrangement_view(self, song):
+    def test_arrangement_view(self, song: Song):
         assert song.in_arrangement_view is True
 
-    def test_kit_instrument(self, song):
+    def test_kit_instrument(self, song: Song):
         kits = [i for i in song.instruments if i.is_kit]
         assert len(kits) >= 1
         assert kits[0].drum_names
 
-    def test_clip_instances_parsed(self, song):
+    def test_clip_instances_parsed(self, song: Song):
         for inst in song.instruments:
             if inst.clip_instances:
                 for ci in inst.clip_instances:
@@ -123,11 +124,11 @@ class TestParseSong:
                     assert ci.length > 0
                     assert ci.clip_index >= 0
 
-    def test_clips_have_separate_rows(self, song):
+    def test_clips_have_separate_rows(self, song: Song):
         synth_clips = [c for c in song.clips if not c.is_kit and c.instrument_slot == 135]
         assert len(synth_clips) == 3
 
-    def test_note_data_decoded(self, song):
+    def test_note_data_decoded(self, song: Song):
         all_notes = [note for clip in song.clips for row in clip.rows for note in row.notes]
         assert len(all_notes) > 0
         for note in all_notes:
@@ -135,21 +136,21 @@ class TestParseSong:
             assert note.length > 0
             assert 0 <= note.velocity <= 127
 
-    def test_bpm_reasonable(self, song):
+    def test_bpm_reasonable(self, song: Song):
         assert 20 < song.bpm < 300
 
-    def test_instrument_type_synth(self, song):
+    def test_instrument_type_synth(self, song: Song):
         synths = [i for i in song.instruments if i.instrument_type == "synth"]
         assert len(synths) >= 1
 
-    def test_instrument_type_kit(self, song):
+    def test_instrument_type_kit(self, song: Song):
         kits = [i for i in song.instruments if i.instrument_type == "kit"]
         assert len(kits) >= 1
 
 
 class TestKitSamplePaths:
     @pytest.fixture
-    def song_with_kit_samples(self, tmp_path):
+    def song_with_kit_samples(self, tmp_path: Path) -> Song:
         xml = """<?xml version="1.0" encoding="UTF-8"?>
 <song firmwareVersion="4.0.0" timePerTimerTick="917" timerTickFraction="3006477107"
       rootNote="0" inArrangementView="0">
@@ -175,21 +176,21 @@ class TestKitSamplePaths:
         p.write_text(xml)
         return parse_song(p)
 
-    def test_sample_path_resolved_for_drum_row(self, song_with_kit_samples):
+    def test_sample_path_resolved_for_drum_row(self, song_with_kit_samples: Song):
         clip = song_with_kit_samples.clips[0]
         assert clip.rows[0].sample_path == "SAMPLES/DRUMS/Kick/808 Kick.wav"
 
-    def test_kit_instrument_has_no_sound_patch(self, song_with_kit_samples):
+    def test_kit_instrument_has_no_sound_patch(self, song_with_kit_samples: Song):
         assert song_with_kit_samples.instruments[0].sound is None
 
-    def test_sample_path_none_for_non_sample_osc(self, song_with_kit_samples):
+    def test_sample_path_none_for_non_sample_osc(self, song_with_kit_samples: Song):
         clip = song_with_kit_samples.clips[0]
         assert clip.rows[1].sample_path is None
 
 
 class TestInstrumentTypes:
     @pytest.fixture
-    def song_with_all_types(self, tmp_path):
+    def song_with_all_types(self, tmp_path: Path) -> Song:
         xml = """<?xml version="1.0" encoding="UTF-8"?>
 <song firmwareVersion="4.0.0" timePerTimerTick="917" timerTickFraction="3006477107"
       rootNote="0" inArrangementView="1">
@@ -214,22 +215,24 @@ class TestInstrumentTypes:
         [("synth", 1), ("kit", 1), ("midi", 1), ("cv", 1)],
         ids=["synth", "kit", "midi", "cv"],
     )
-    def test_all_types_detected(self, song_with_all_types, expected_type, expected_count):
+    def test_all_types_detected(
+        self, song_with_all_types: Song, expected_type: str, expected_count: int
+    ):
         matched = [i for i in song_with_all_types.instruments if i.instrument_type == expected_type]
         assert len(matched) == expected_count
 
-    def test_midi_channel_stored(self, song_with_all_types):
+    def test_midi_channel_stored(self, song_with_all_types: Song):
         midi = [i for i in song_with_all_types.instruments if i.instrument_type == "midi"][0]
         assert midi.midi_channel == 0
 
-    def test_cv_channel_stored(self, song_with_all_types):
+    def test_cv_channel_stored(self, song_with_all_types: Song):
         cv = [i for i in song_with_all_types.instruments if i.instrument_type == "cv"][0]
         assert cv.cv_channel == 0
 
 
 class TestNewFirmwareMidiTag:
     @pytest.fixture
-    def song_with_new_midi_tag(self, tmp_path):
+    def song_with_new_midi_tag(self, tmp_path: Path) -> Song:
         xml = """<?xml version="1.0" encoding="UTF-8"?>
 <song firmwareVersion="5.0.0" timePerTimerTick="917" timerTickFraction="3006477107"
       rootNote="0" inArrangementView="1">
@@ -242,18 +245,18 @@ class TestNewFirmwareMidiTag:
         p.write_text(xml)
         return parse_song(p)
 
-    def test_midi_tag_detected(self, song_with_new_midi_tag):
+    def test_midi_tag_detected(self, song_with_new_midi_tag: Song):
         matched = [i for i in song_with_new_midi_tag.instruments if i.instrument_type == "midi"]
         assert len(matched) == 1
 
-    def test_midi_tag_channel_stored(self, song_with_new_midi_tag):
+    def test_midi_tag_channel_stored(self, song_with_new_midi_tag: Song):
         midi = [i for i in song_with_new_midi_tag.instruments if i.instrument_type == "midi"][0]
         assert midi.midi_channel == 11
 
 
 class TestAudioClips:
     @pytest.fixture
-    def song_with_audio(self, tmp_path):
+    def song_with_audio(self, tmp_path: Path) -> Song:
         xml = """<?xml version="1.0" encoding="UTF-8"?>
 <song firmwareVersion="4.0.0" timePerTimerTick="917" timerTickFraction="3006477107"
       rootNote="0" inArrangementView="1">
@@ -279,33 +282,33 @@ class TestAudioClips:
         p.write_text(xml)
         return parse_song(p)
 
-    def test_audio_clips_parsed(self, song_with_audio):
+    def test_audio_clips_parsed(self, song_with_audio: Song):
         assert len(song_with_audio.audio_clips) == 3
 
-    def test_audio_clip_file_path(self, song_with_audio):
+    def test_audio_clip_file_path(self, song_with_audio: Song):
         paths = [c.file_path for c in song_with_audio.audio_clips]
         assert "SAMPLES/recording.wav" in paths
         assert "SAMPLES/vocals.wav" in paths
         assert "SAMPLES/fx.wav" in paths
 
-    def test_audio_clip_length(self, song_with_audio):
+    def test_audio_clip_length(self, song_with_audio: Song):
         clip = next(c for c in song_with_audio.audio_clips if c.file_path == "SAMPLES/fx.wav")
         assert clip.length == 576
 
-    def test_audio_clip_index(self, song_with_audio):
+    def test_audio_clip_index(self, song_with_audio: Song):
         indices = [c.index for c in song_with_audio.audio_clips]
         assert indices == [1, 2, 3]
 
-    def test_audio_outputs_parsed(self, song_with_audio):
+    def test_audio_outputs_parsed(self, song_with_audio: Song):
         audio_outputs = [i for i in song_with_audio.instruments if i.instrument_type == "audio"]
         assert len(audio_outputs) == 2
 
-    def test_audio_output_clip_instances(self, song_with_audio):
+    def test_audio_output_clip_instances(self, song_with_audio: Song):
         audio_outputs = [i for i in song_with_audio.instruments if i.instrument_type == "audio"]
         assert len(audio_outputs[0].clip_instances) == 2
         assert len(audio_outputs[1].clip_instances) == 1
 
-    def test_audio_output_name(self, song_with_audio):
+    def test_audio_output_name(self, song_with_audio: Song):
         audio_outputs = [i for i in song_with_audio.instruments if i.instrument_type == "audio"]
         assert audio_outputs[0].name == "Audio 1"
         assert audio_outputs[1].name == "Audio 2"
@@ -313,7 +316,7 @@ class TestAudioClips:
 
 class TestNoteDataWithLift:
     @pytest.fixture
-    def song_with_lift_notes(self, tmp_path):
+    def song_with_lift_notes(self, tmp_path: Path) -> Song:
         xml = """<?xml version="1.0" encoding="UTF-8"?>
 <song firmwareVersion="4.0.0" timePerTimerTick="917" timerTickFraction="3006477107"
       rootNote="0" inArrangementView="1">
@@ -334,11 +337,11 @@ class TestNoteDataWithLift:
         p.write_text(xml)
         return parse_song(p)
 
-    def test_notes_decoded_from_lift_format(self, song_with_lift_notes):
+    def test_notes_decoded_from_lift_format(self, song_with_lift_notes: Song):
         clip = song_with_lift_notes.clips[0]
         assert sum(len(r.notes) for r in clip.rows) == 2
 
-    def test_note_fields(self, song_with_lift_notes):
+    def test_note_fields(self, song_with_lift_notes: Song):
         clip = song_with_lift_notes.clips[0]
         note = clip.rows[0].notes[0]
         assert note.position == 0
@@ -348,7 +351,7 @@ class TestNoteDataWithLift:
 
 class TestNamedPresetInstruments:
     @pytest.fixture
-    def song_with_named_presets(self, tmp_path):
+    def song_with_named_presets(self, tmp_path: Path) -> Song:
         xml = """<?xml version="1.0" encoding="UTF-8"?>
 <song firmwareVersion="4.0.0" timePerTimerTick="917" timerTickFraction="3006477107"
       rootNote="0" inArrangementView="1">
@@ -375,28 +378,28 @@ class TestNamedPresetInstruments:
         p.write_text(xml)
         return parse_song(p)
 
-    def test_both_instruments_kept(self, song_with_named_presets):
+    def test_both_instruments_kept(self, song_with_named_presets: Song):
         assert len(song_with_named_presets.instruments) == 2
 
-    def test_instrument_names(self, song_with_named_presets):
+    def test_instrument_names(self, song_with_named_presets: Song):
         names = {i.name for i in song_with_named_presets.instruments}
         assert names == {"Alpha", "Beta"}
 
-    def test_clips_matched_to_correct_instrument(self, song_with_named_presets):
+    def test_clips_matched_to_correct_instrument(self, song_with_named_presets: Song):
         assert len(song_with_named_presets.clips) == 2
         alpha_clip = song_with_named_presets.clips[0]
         beta_clip = song_with_named_presets.clips[1]
         assert sum(len(r.notes) for r in alpha_clip.rows) == 1
         assert sum(len(r.notes) for r in beta_clip.rows) == 2
 
-    def test_instruments_not_merged(self, song_with_named_presets):
+    def test_instruments_not_merged(self, song_with_named_presets: Song):
         for inst in song_with_named_presets.instruments:
             assert len(inst.clip_instances) == 1
 
 
 class TestMultipleMidiChannels:
     @pytest.fixture
-    def song_with_multiple_midi(self, tmp_path):
+    def song_with_multiple_midi(self, tmp_path: Path) -> Song:
         xml = """<?xml version="1.0" encoding="UTF-8"?>
 <song firmwareVersion="4.0.0" timePerTimerTick="917" timerTickFraction="3006477107"
       rootNote="0" inArrangementView="1">
@@ -419,26 +422,26 @@ class TestMultipleMidiChannels:
         p.write_text(xml)
         return parse_song(p)
 
-    def test_both_channels_kept(self, song_with_multiple_midi):
+    def test_both_channels_kept(self, song_with_multiple_midi: Song):
         midis = [i for i in song_with_multiple_midi.instruments if i.instrument_type == "midi"]
         assert len(midis) == 2
 
-    def test_channel_numbers_distinct(self, song_with_multiple_midi):
+    def test_channel_numbers_distinct(self, song_with_multiple_midi: Song):
         channels = {i.midi_channel for i in song_with_multiple_midi.instruments}
         assert channels == {5, 8}
 
-    def test_each_channel_keeps_own_clip_instances(self, song_with_multiple_midi):
+    def test_each_channel_keeps_own_clip_instances(self, song_with_multiple_midi: Song):
         for inst in song_with_multiple_midi.instruments:
             assert len(inst.clip_instances) == 1
 
-    def test_clips_not_dropped(self, song_with_multiple_midi):
+    def test_clips_not_dropped(self, song_with_multiple_midi: Song):
         assert len(song_with_multiple_midi.clips) == 2
         assert sum(len(r.notes) for c in song_with_multiple_midi.clips for r in c.rows) == 2
 
 
 class TestArrangementOnlyTracks:
     @pytest.fixture
-    def song_with_arrangement_only(self, tmp_path):
+    def song_with_arrangement_only(self, tmp_path: Path) -> Song:
         xml = """<?xml version="1.0" encoding="UTF-8"?>
 <song firmwareVersion="4.0.0" timePerTimerTick="917" timerTickFraction="3006477107"
       rootNote="0" inArrangementView="1">
@@ -468,14 +471,16 @@ class TestArrangementOnlyTracks:
         p.write_text(xml)
         return parse_song(p)
 
-    def test_arrangement_only_clip_added(self, song_with_arrangement_only):
+    def test_arrangement_only_clip_added(self, song_with_arrangement_only: Song):
         assert len(song_with_arrangement_only.clips) == 3
 
-    def test_arrangement_only_clip_has_notes(self, song_with_arrangement_only):
+    def test_arrangement_only_clip_has_notes(self, song_with_arrangement_only: Song):
         clip = song_with_arrangement_only.clips[2]
         assert sum(len(r.notes) for r in clip.rows) == 2
 
-    def test_flagged_clip_index_resolves_to_arrangement_only_clip(self, song_with_arrangement_only):
+    def test_flagged_clip_index_resolves_to_arrangement_only_clip(
+        self, song_with_arrangement_only: Song
+    ):
         kit = song_with_arrangement_only.instruments[0]
         assert kit.clip_instances[0].clip_index == 2
         assert kit.clip_instances[1].clip_index == 1
@@ -483,7 +488,7 @@ class TestArrangementOnlyTracks:
 
 class TestSynthPatchParsing:
     @pytest.fixture
-    def song_with_synth(self, tmp_path):
+    def song_with_synth(self, tmp_path: Path) -> Song:
         xml = """<?xml version="1.0" encoding="UTF-8"?>
 <song firmwareVersion="3.0.0" timePerTimerTick="459" timerTickFraction="1610612736"
       rootNote="0" inArrangementView="0">
@@ -515,15 +520,17 @@ class TestSynthPatchParsing:
         p.write_text(xml)
         return parse_song(p)
 
-    def test_instrument_sound_patch_parsed(self, song_with_synth):
+    def test_instrument_sound_patch_parsed(self, song_with_synth: Song):
         sound = song_with_synth.instruments[0].sound
+        assert sound is not None
         assert sound.osc1.type == "square"
         assert sound.osc2.transpose == 12
         assert sound.unison_num == 2
         assert sound.unison_detune == 8
 
-    def test_clip_sound_params_parsed(self, song_with_synth):
+    def test_clip_sound_params_parsed(self, song_with_synth: Song):
         sp = song_with_synth.clips[0].sound_params
+        assert sp is not None
         assert sp.envelope1.decay == "0xE6666654"
         assert sp.params["oscAVolume"] == "0x7FFFFFFF"
         assert len(sp.patch_cables) == 1
@@ -547,7 +554,7 @@ class TestParserEdges:
 
     def test_clip_sound_params_missing_envelope_uses_defaults(self):
         clip = ET.fromstring('<instrumentClip><soundParams volume="0x1"/></instrumentClip>')
-        params = _parse_clip_sound_params(clip)
+        params = parse_clip_sound_params(clip)
         assert params is not None
         assert params.envelope1 == EnvelopePatch()
         assert params.params == {"volume": "0x1"}

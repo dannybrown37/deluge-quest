@@ -16,26 +16,28 @@ def midi_file(tmp_path: Path) -> Path:
 
 
 class TestCliImport:
-    def test_version(self, capsys):
+    def test_version(self, capsys: pytest.CaptureFixture[str]):
         with pytest.raises(SystemExit) as exc:
             main(["--version"])
         assert exc.value.code == 0
         assert capsys.readouterr().out
 
-    def test_no_input_prints_help_and_exits(self, capsys):
+    def test_no_input_prints_help_and_exits(self, capsys: pytest.CaptureFixture[str]):
         with pytest.raises(SystemExit) as exc:
             main([])
         assert exc.value.code == 1
         assert "usage" in capsys.readouterr().out.lower()
 
-    def test_missing_file_exits_with_error(self, tmp_path: Path, capsys):
+    def test_missing_file_exits_with_error(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ):
         missing = tmp_path / "missing.mid"
         with pytest.raises(SystemExit) as exc:
             main([str(missing)])
         assert exc.value.code == 1
         assert "not found" in capsys.readouterr().err
 
-    def test_default_output_and_scale(self, midi_file: Path, capsys):
+    def test_default_output_and_scale(self, midi_file: Path, capsys: pytest.CaptureFixture[str]):
         with patch("deluge_tools.cli_import.midi_to_deluge_xml") as mock_convert:
             main([str(midi_file)])
         expected_output = midi_file.with_suffix(".XML")

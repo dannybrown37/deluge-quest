@@ -1,9 +1,44 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from typing import Literal, NotRequired, TypedDict, final
 from xml.dom import minidom
 
 DIVISIONS = 48
+
+# position, duration, pitches, velocity, notehead, lyric, stem
+NoteEvent = tuple[int, int, list[int], int, str | None, str | None, str | None]
+
+
+@final
+class Forward(TypedDict):
+    forward: int
+
+
+@final
+class Rest(TypedDict):
+    dur: int
+    rest: Literal[True]
+    tuplet_start: NotRequired[bool]
+    tuplet_stop: NotRequired[bool]
+
+
+@final
+class SeqNote(TypedDict):
+    dur: int
+    pitches: list[int]
+    velocity: int
+    notehead: str | None
+    lyric: str | None
+    stem: str | None
+    tuplet_start: NotRequired[bool]
+    tuplet_stop: NotRequired[bool]
+    tie_start: NotRequired[bool]
+    tie_stop: NotRequired[bool]
+
+
+SeqItem = Forward | Rest | SeqNote
+
 
 DURATION_TABLE: list[tuple[int, str, bool, bool]] = [
     # (ticks, type, dotted, triplet)
@@ -38,12 +73,12 @@ def snap_duration(ticks: int) -> int:
     return best
 
 
-def _dur_info(ticks: int) -> tuple[str, bool, bool]:
+def dur_info(ticks: int) -> tuple[str, bool, bool]:
     for d_ticks, d_type, d_dot, d_trip in DURATION_TABLE:
         if d_ticks == ticks:
             return d_type, d_dot, d_trip
     snapped = snap_duration(ticks)
-    return _dur_info(snapped)
+    return dur_info(snapped)
 
 
 def _midi_to_step_alter_octave(midi: int) -> tuple[str, int, int]:
@@ -91,7 +126,7 @@ def _add_note_element(
         ET.SubElement(note_el, "tie", type="start")
     ET.SubElement(note_el, "voice").text = "1"
 
-    note_type, dotted, triplet = _dur_info(duration_ticks)
+    note_type, dotted, triplet = dur_info(duration_ticks)
     ET.SubElement(note_el, "type").text = note_type
     if dotted:
         ET.SubElement(note_el, "dot")
@@ -124,7 +159,7 @@ def _add_note_element(
 MEASURE_TICKS = DIVISIONS * 4
 
 
-def _split_rests(ticks: int, triplet: bool = False) -> list[int]:
+def split_rests(ticks: int, triplet: bool = False) -> list[int]:
     pool = TRIPLET_DURATIONS if triplet else VALID_DURATIONS
     result: list[int] = []
     while ticks > 0:
@@ -138,16 +173,18 @@ def _split_rests(ticks: int, triplet: bool = False) -> list[int]:
     return result
 
 
-def _build_note_seq(m_events: list, measure_ticks: int = MEASURE_TICKS) -> list[dict]:
+def build_note_seq(
+    m_events: list[tuple[int, NoteEvent]], measure_ticks: int = MEASURE_TICKS
+) -> list[SeqItem]:
     """Build sequence of notes and forward-gaps for a measure.
 
     Uses <forward> for gaps by default, then pads isolated triplet notes
     with triplet rests to form complete tuplet groups.
     """
-    seq: list[dict] = []
+    seq: list[SeqItem] = []
     cursor = 0
     for offset_in_measure, evt in m_events:
-        abs_pos, dur_ticks, pitches, velocity, notehead, lyric, stem = evt
+        _, dur_ticks, pitches, velocity, notehead, lyric, stem = evt
         if offset_in_measure > cursor:
             seq.append({"forward": offset_in_measure - cursor})
         elif offset_in_measure < cursor:
@@ -172,156 +209,125 @@ def _build_note_seq(m_events: list, measure_ticks: int = MEASURE_TICKS) -> list[
     return seq
 
 
-def _pad_triplet_groups(seq: list[dict]) -> None:
+def _is_triplet(item: Rest | SeqNote) -> bool:
+    return dur_info(item["dur"])[2]
+
+
+def _triplet_run(seq: list[SeqItem], start: int) -> list[Rest | SeqNote]:
+    """The consecutive triplet notes and rests beginning at `start`."""
+    run: list[Rest | SeqNote] = []
+    for item in seq[start:]:
+        if "forward" in item or not _is_triplet(item):
+            break
+        run.append(item)
+    return run
+
+
+def _pad_triplet_groups(seq: list[SeqItem]) -> None:
     """Ensure every triplet note is part of a group of 3+ by consuming
     adjacent forward-gap time as triplet rests."""
     i = 0
     while i < len(seq):
-        if seq[i].get("forward") or not _dur_info(seq[i]["dur"])[2]:
+        run = _triplet_run(seq, i)
+        if not run:
             i += 1
             continue
         run_start = i
-        run_dur = 0
-        while i < len(seq) and not seq[i].get("forward") and _dur_info(seq[i]["dur"])[2]:
-            run_dur += seq[i]["dur"]
-            i += 1
-        run_end = i
-        count = run_end - run_start
-        if count >= 3:
+        run_end = i = run_start + len(run)
+        if len(run) >= 3:
             continue
-        needed = 3 - count
-        smallest = min(seq[j]["dur"] for j in range(run_start, run_end))
-        pad_each = smallest
-        total_pad = needed * pad_each
+        pad_each = min(item["dur"] for item in run)
+        total_pad = (3 - len(run)) * pad_each
         added = 0
-        if run_end < len(seq) and seq[run_end].get("forward"):
-            take = min(seq[run_end]["forward"], total_pad - added)
-            n_rests = take // pad_each
-            for _ in range(n_rests):
-                seq.insert(run_end, {"dur": pad_each, "rest": True})
-                added += pad_each
-                run_end += 1
-                i += 1
-            seq[run_end]["forward"] -= n_rests * pad_each
-            if seq[run_end]["forward"] <= 0:
-                seq.pop(run_end)
-                i -= 1
-        if added < total_pad and run_start > 0 and seq[run_start - 1].get("forward"):
-            take = min(seq[run_start - 1]["forward"], total_pad - added)
-            n_rests = take // pad_each
-            for _k in range(n_rests):
-                seq.insert(run_start, {"dur": pad_each, "rest": True})
-                added += pad_each
-                run_start += 1
-                run_end += 1
-                i += 1
-            seq[run_start - n_rests - 1]["forward"] -= n_rests * pad_each
-            if seq[run_start - n_rests - 1]["forward"] <= 0:
-                seq.pop(run_start - n_rests - 1)
-                i -= 1
+        if run_end < len(seq):
+            gap = seq[run_end]
+            if "forward" in gap:
+                n_rests = min(gap["forward"], total_pad) // pad_each
+                seq[run_end:run_end] = _rests([pad_each] * n_rests)
+                added = n_rests * pad_each
+                i += n_rests
+                gap["forward"] -= added
+                if gap["forward"] <= 0:
+                    seq.pop(run_end + n_rests)
+                    i -= 1
+        if added < total_pad and run_start > 0:
+            gap = seq[run_start - 1]
+            if "forward" in gap:
+                n_rests = min(gap["forward"], total_pad - added) // pad_each
+                seq[run_start:run_start] = _rests([pad_each] * n_rests)
+                i += n_rests
+                gap["forward"] -= n_rests * pad_each
+                if gap["forward"] <= 0:
+                    seq.pop(run_start - 1)
+                    i -= 1
 
 
-def _merge_triplet_islands(seq: list[dict]) -> None:
+def _rests(durs: list[int]) -> list[SeqItem]:
+    return [{"dur": d, "rest": True} for d in durs]
+
+
+def _as_triplets(item: SeqItem) -> list[SeqItem] | None:
+    """The same time as triplet rests (for a gap) or tied triplet notes (for a
+    straight note), or None if it doesn't divide evenly."""
+    if "forward" in item:
+        parts = split_rests(item["forward"], triplet=True)
+        return _rests(parts) if sum(parts) == item["forward"] else None
+    if "rest" in item or _is_triplet(item):
+        return None
+    parts = split_rests(item["dur"], triplet=True)
+    if sum(parts) != item["dur"] or len(parts) < 2:
+        return None
+    tied: list[SeqItem] = []
+    for k, d in enumerate(parts):
+        piece = item.copy()
+        piece["dur"] = d
+        piece.pop("tuplet_start", None)
+        piece.pop("tuplet_stop", None)
+        if k > 0:
+            piece["tie_stop"] = True
+        if k < len(parts) - 1:
+            piece["tie_start"] = True
+        tied.append(piece)
+    return tied
+
+
+def _merge_triplet_islands(seq: list[SeqItem]) -> None:
     """Merge isolated triplet notes (< 3 consecutive) into adjacent groups
     by converting intervening forwards to triplet rests and splitting
     straight notes into tied triplet equivalents."""
-    changed = True
-    while changed:
-        changed = False
-        i = 0
-        while i < len(seq):
-            item = seq[i]
-            if item.get("forward") or item.get("rest"):
-                i += 1
-                continue
-            dur = item.get("dur", 0)
-            if dur <= 0 or not _dur_info(dur)[2]:
-                i += 1
-                continue
-            start = i
-            while i < len(seq) and not seq[i].get("forward"):
-                d = seq[i].get("dur", 0)
-                if d > 0 and _dur_info(d)[2]:
-                    i += 1
-                else:
-                    break
-            count = i - start
-            if count >= 3:
-                continue
-            merged = False
-            if start > 0:
-                prev = seq[start - 1]
-                if prev.get("forward") and prev["forward"] % 4 == 0:
-                    parts = _split_rests(prev["forward"], triplet=True)
-                    if sum(parts) == prev["forward"]:
-                        seq[start - 1 : start] = [{"dur": d, "rest": True} for d in parts]
-                        merged = True
-                elif not prev.get("forward") and not prev.get("rest"):
-                    _, _, pt = _dur_info(prev["dur"])
-                    if not pt and prev["dur"] % 4 == 0:
-                        parts = _split_rests(prev["dur"], triplet=True)
-                        if sum(parts) == prev["dur"] and len(parts) >= 2:
-                            new_items = []
-                            for k, d in enumerate(parts):
-                                ni = {**prev, "dur": d}
-                                ni.pop("tuplet_start", None)
-                                ni.pop("tuplet_stop", None)
-                                if k > 0:
-                                    ni["tie_stop"] = True
-                                if k < len(parts) - 1:
-                                    ni["tie_start"] = True
-                                new_items.append(ni)
-                            seq[start - 1 : start] = new_items
-                            merged = True
-            if merged:
-                changed = True
-                break
-            if i < len(seq):
-                nxt = seq[i]
-                if nxt.get("forward") and nxt["forward"] % 4 == 0:
-                    parts = _split_rests(nxt["forward"], triplet=True)
-                    if sum(parts) == nxt["forward"]:
-                        seq[i : i + 1] = [{"dur": d, "rest": True} for d in parts]
-                        merged = True
-                elif not nxt.get("forward") and not nxt.get("rest"):
-                    _, _, nt = _dur_info(nxt["dur"])
-                    if not nt and nxt["dur"] % 4 == 0:
-                        parts = _split_rests(nxt["dur"], triplet=True)
-                        if sum(parts) == nxt["dur"] and len(parts) >= 2:
-                            new_items = []
-                            for k, d in enumerate(parts):
-                                ni = {**nxt, "dur": d}
-                                ni.pop("tuplet_start", None)
-                                ni.pop("tuplet_stop", None)
-                                if k > 0:
-                                    ni["tie_stop"] = True
-                                if k < len(parts) - 1:
-                                    ni["tie_start"] = True
-                                new_items.append(ni)
-                            seq[i : i + 1] = new_items
-                            merged = True
-            if merged:
-                changed = True
-                break
-            i += 1
-
-
-def _add_tuplet_brackets(seq: list[dict]) -> None:
-    """Add tuplet start/stop to consecutive runs of triplet events (notes and rests)."""
     i = 0
     while i < len(seq):
-        if seq[i].get("forward"):
-            i += 1
-            continue
-        _, _, is_trip = _dur_info(seq[i]["dur"])
-        if not is_trip:
+        item = seq[i]
+        if "forward" in item or "rest" in item or not _is_triplet(item):
             i += 1
             continue
         start = i
-        while i < len(seq) and not seq[i].get("forward") and _dur_info(seq[i]["dur"])[2]:
-            i += 1
-        seq[start]["tuplet_start"] = True
-        seq[i - 1]["tuplet_stop"] = True
+        end = start + len(_triplet_run(seq, start))
+        if end - start >= 3:
+            i = end
+            continue
+        before = _as_triplets(seq[start - 1]) if start > 0 else None
+        if before is not None:
+            seq[start - 1 : start] = before
+            i = 0
+            continue
+        after = _as_triplets(seq[end]) if end < len(seq) else None
+        if after is not None:
+            seq[end : end + 1] = after
+            i = 0
+            continue
+        i = end + 1
+
+
+def add_tuplet_brackets(seq: list[SeqItem]) -> None:
+    """Add tuplet start/stop to consecutive runs of triplet events (notes and rests)."""
+    i = 0
+    while i < len(seq):
+        run = _triplet_run(seq, i)
+        if run:
+            run[0]["tuplet_start"] = True
+            run[-1]["tuplet_stop"] = True
+        i += len(run) or 1
 
 
 class MusicXMLWriter:
@@ -365,7 +371,7 @@ class MusicXMLWriter:
 
         for i, part in enumerate(self.parts):
             part_el = ET.SubElement(root, "part", id=f"P{i}")
-            events_by_measure: dict[int, list] = {}
+            events_by_measure: dict[int, list[tuple[int, NoteEvent]]] = {}
             for evt in part.events:
                 m_idx = evt[0] // MEASURE_TICKS
                 offset_in_measure = evt[0] % MEASURE_TICKS
@@ -400,19 +406,17 @@ class MusicXMLWriter:
                 m_events = events_by_measure.get(m_idx, [])
                 m_events.sort(key=lambda x: x[0])
 
-                note_seq = _build_note_seq(m_events)
-                _add_tuplet_brackets(note_seq)
+                note_seq = build_note_seq(m_events)
+                add_tuplet_brackets(note_seq)
 
                 for item in note_seq:
-                    if item.get("forward"):
+                    if "forward" in item:
                         fwd = ET.SubElement(measure, "forward")
                         ET.SubElement(fwd, "duration").text = str(item["forward"])
                         continue
                     ts = item.get("tuplet_start", False)
                     te = item.get("tuplet_stop", False)
-                    t_start = item.get("tie_start", False)
-                    t_stop = item.get("tie_stop", False)
-                    if item.get("rest"):
+                    if "rest" in item:
                         _add_note_element(
                             measure,
                             item["dur"],
@@ -421,6 +425,8 @@ class MusicXMLWriter:
                             tuplet_stop=te,
                         )
                     else:
+                        t_start = item.get("tie_start", False)
+                        t_stop = item.get("tie_stop", False)
                         for j, p in enumerate(item["pitches"]):
                             _add_note_element(
                                 measure,
@@ -458,7 +464,7 @@ class PartData:
         self.clef_line = clef_line
         self.key_fifths = key_fifths
         self.key_mode = key_mode
-        self.events: list[tuple[int, int, list[int], int, str | None, str | None, str | None]] = []
+        self.events: list[NoteEvent] = []
 
     def add_event(
         self,

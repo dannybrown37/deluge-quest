@@ -28,7 +28,7 @@ rather than trusting what's written here.
 
 ```bash
 just setup          # uv venv + uv pip install -e ".[dev]" + npm install
-just check          # ruff + pyright + pytest + biome + svelte-check + vitest
+just check          # ruff + pyright + pytest + biome + svelte-check + vitest, plus line-coverage floors
 just web-dev        # Astro dev server at localhost:4321
 just build          # rebuild wheel, then static build
 just coverage       # pytest + vitest coverage (+ real-Pyodide integration test), merged into one local HTML report
@@ -86,6 +86,7 @@ web/                    — Astro + Svelte, static, deployed to Vercel
   build-wheel.sh        — packages deluge_tools as the wheel above
   vercel.json           — deploy config
   scripts/vendor-pyodide.mjs — copies Pyodide runtime into public/pyodide/ (predev/prebuild)
+  scripts/lighthouse.ts      — Lighthouse floor on the built site (lighthouse.yml, `just web-lighthouse`)
   vendor/pyodide/       — committed, hash-pinned wheels npm's `pyodide` doesn't ship (micropip,
                           packaging, mido)
 docs/handoffs/          — session handoff notes (BACKLOG.md is the running backlog)
@@ -141,7 +142,9 @@ per audio file for shareable song links.
 | `padSounds.ts` | 8 Web Audio synth percussion sounds (kick, snare, hat, clap, tom, zap, blip, sweep) for the DelugeUI pad grid on `/songs/[slug]` pages. Velocity-to-glow mapping |
 | `audioVisualizer.ts` | Canvas-based audio visualizer using `AnalyserNode` — frequency bars (gold/teal) when music plays, ambient wave when idle. Used on home page below the Deluge grid |
 | `homeAudio.ts` | Singleton `homeAudio` — the site-wide `<audio>` player + Web Audio FX chain (filter, reverb, delay, analyser), song list, MediaSession wiring. Shared by the home page, the mini-player in `BaseLayout`, and `/songs/[slug]`. Also emits the song analytics events |
+| `padLayout.ts` | `phoneCell(row, col)` — where each home-page drum pad sits on a phone (≤520px), or null if hidden. Phones show 8 of 16 velocities per sound so pads stay over the 24px touch minimum |
 | `screenGuard.ts` | `shouldSyncScreen(state)` — decides whether the DelugeUI screen may revert to song info, or is currently claimed by a held knob value or a hovered pad |
+| `errors.ts` | `errorMessage(thrown, fallback)` and `isAbortError(thrown)` — narrow an `unknown` caught value without `any` |
 | `analytics.ts` | Vercel Web Analytics wrapper. `track()` (never throws), `trackToolVisit()`, `trackToolAction()`, plus pure `crossedMarks()`/`percentPlayed()` for listen milestones |
 | `demoSong.ts` | `DEMO_SONG`/`DEMO_SONGS` + `fetchDemoXml()` — bundled demo XMLs in `public/demo/`, used by `/preview`'s "try a demo" state |
 | `channelLabels.ts` | `getChannelLabels()`/setter, `localStorage`-backed custom names for MIDI/CV channel numbers |
@@ -191,6 +194,13 @@ per audio file for shareable song links.
   loader/wiring) is still untested. Every `web/src/components/*.svelte` has a sibling
   `.test.ts` (see below), though depth varies; the largest components still carry a lot of
   logic that would be easier to test from `lib/` (backlog #7).
+- **Line-coverage floors** — CI and `just check` fail below them: `fail_under` in
+  `pyproject.toml` and `thresholds.lines` in `web/vitest.config.ts`. Raise them as coverage
+  grows; never lower one to make a change pass. Write the missing tests.
+- **Lighthouse floor** — `.github/workflows/lighthouse.yml` (PRs that touch `web/`) builds the site
+  and runs `web/scripts/lighthouse.ts dist`: 95 in performance, accessibility and best practices on
+  the home page, median of 3 mobile runs after a warm-up. Same locally: `just web-lighthouse`. The
+  script is a copy of tarn's; keep them in step. Never lower the floor, fix the page.
 - **Svelte component testing** — `@testing-library/svelte` + `@sveltejs/vite-plugin-svelte`
   (already a transitive dep via `@astrojs/svelte`) are wired into `web/vitest.config.ts`.
   Two non-obvious pieces were required to make `.svelte` files importable in tests at all:
@@ -327,7 +337,8 @@ than the completion event already does.
 
 ### Design System
 - **Typography:** DM Mono (headers, code, labels) + DM Sans (body, UI) — self-hosted woff2 in `public/fonts/`, no Google Fonts CDN
-- **Palette:** Gold accent (#D4A847 dark / #C4942A light), charcoal ground (#131316 dark / #F2F0EB light), teal secondary (#5AABAC / #3A7B7C)
+- **Palette:** Gold accent (#D4A847 dark / #C4942A light), charcoal ground (#131316 dark / #F2F0EB light), teal secondary (#5AABAC / #2C6566)
+- **Text colors:** use `--accent-text` for gold text and `--on-accent` for text on a gold fill; `--accent` is for fills and borders only (it is 2.4:1 on the light ground). `src/styles/contrast.test.ts` holds every text pair at WCAG AA (4.5:1)
 - **Theme:** Light/dark/system toggle in nav (cycles system→light→dark). Render-blocking `is:inline` script in `<head>` reads `localStorage('theme')` before paint. CSS uses `data-theme` attribute on `:root`.
 - **Spacing:** `--space-1` (0.25rem) through `--space-8` (4rem) defined in `global.css :root`
 
@@ -375,5 +386,7 @@ No existing tool does Deluge → sheet music. Nearest peers:
 - `pytest` + `pytest.mark.parametrize` for tests.
 - `uv` for venv/package management; `just` for tasks.
 - No comments unless explaining a non-obvious "why".
-- TypeScript in `web/src/lib/` carries explicit types at module boundaries; Svelte components
-  are where untyped local state is tolerated.
+- Both type checks are strict: pyright (`typeCheckingMode = "strict"`) and svelte-check. biome
+  rejects `any`; catch blocks use `errorMessage()` / `isAbortError()` from `web/src/lib/errors.ts`.
+- `typings/mido/` is a hand-written stub (mido ships no types) — extend it when using more of mido.
+- TypeScript in `web/src/lib/` carries explicit types at module boundaries.

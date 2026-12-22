@@ -6,6 +6,7 @@ import pytest
 
 music21 = pytest.importorskip("music21")
 from music21 import stream  # noqa: E402
+from music21.stream import Measure, Score  # noqa: E402
 
 from deluge_tools.converter import song_to_musicxml, song_to_score  # noqa: E402
 from deluge_tools.parser import (  # noqa: E402
@@ -22,29 +23,29 @@ SAMPLE_SONG = Path(__file__).parent / "fixtures" / "square_spelunking.XML"
 
 
 @pytest.fixture
-def score():
+def score() -> Score:
     song = parse_song(SAMPLE_SONG)
     return song_to_score(song)
 
 
-def test_produces_score(score):
+def test_produces_score(score: Score):
     assert isinstance(score, stream.Score)
 
 
-def test_has_parts(score):
+def test_has_parts(score: Score):
     assert len(score.parts) > 0
 
 
-def test_synth_parts_have_notes(score):
+def test_synth_parts_have_notes(score: Score):
     for part in score.parts:
         if part.partName and "Kit" not in part.partName:
             notes = part.flatten().notes
             assert len(notes) > 0, f"{part.partName} has no notes"
 
 
-def test_can_export_musicxml(score, tmp_path):
+def test_can_export_musicxml(score: Score, tmp_path: Path):
     out = tmp_path / "test.musicxml"
-    score.write("musicxml", fp=str(out))
+    score.write("musicxml", fp=str(out))  # pyright: ignore[reportUnknownMemberType] -- untyped in music21
     assert out.exists()
     assert out.stat().st_size > 100
 
@@ -324,7 +325,7 @@ class TestQuantization:
         )
         song = _make_song([clip], [inst])
         score = song_to_score(song)
-        for m in score.parts[0].getElementsByClass("Measure"):
+        for m in score.parts[0].getElementsByClass(Measure):
             total = sum(n.quarterLength for n in m.flatten().notesAndRests)
             assert total == pytest.approx(4.0), f"Measure {m.number} has {total} QL"
 

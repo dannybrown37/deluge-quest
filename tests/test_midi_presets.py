@@ -7,12 +7,17 @@ import pytest
 from deluge_tools.midi_preset_devices import DEVICES, P90, PEAK
 from deluge_tools.midi_presets import (
     NUM_REAL_CCS,
+    Device,
     definition_xml,
     explainer_html,
     preset_xml,
     validate,
     write_card,
 )
+
+
+def device_name(device: Device) -> str:
+    return device.name
 
 
 def _mod_knobs(xml: str) -> list[str]:
@@ -25,13 +30,13 @@ def _labels(xml: str) -> dict[int, str]:
     return {int(k): v for k, v in re.findall(r'(\d+)="([^"]*)"', block.group(1))}
 
 
-@pytest.mark.parametrize("device", DEVICES, ids=lambda d: d.name)
-def test_every_device_validates(device):
+@pytest.mark.parametrize("device", DEVICES, ids=device_name)
+def test_every_device_validates(device: Device):
     validate(device)
 
 
-@pytest.mark.parametrize("device", DEVICES, ids=lambda d: d.name)
-def test_preset_has_16_knobs_bottom_first(device):
+@pytest.mark.parametrize("device", DEVICES, ids=device_name)
+def test_preset_has_16_knobs_bottom_first(device: Device):
     knobs = _mod_knobs(preset_xml(device))
     assert len(knobs) == 16
     for mode, (top, bottom) in enumerate(device.knobs):
@@ -39,8 +44,8 @@ def test_preset_has_16_knobs_bottom_first(device):
         assert knobs[mode * 2 + 1] == ("none" if top is None else str(top))
 
 
-@pytest.mark.parametrize("device", DEVICES, ids=lambda d: d.name)
-def test_labels_cover_all_real_ccs_except_mod_wheel(device):
+@pytest.mark.parametrize("device", DEVICES, ids=device_name)
+def test_labels_cover_all_real_ccs_except_mod_wheel(device: Device):
     labels = _labels(definition_xml(device))
     assert sorted(labels) == [cc for cc in range(NUM_REAL_CCS) if cc != 1]
     assert {cc: v for cc, v in labels.items() if v} == device.labels
@@ -54,21 +59,21 @@ def test_preset_links_definition_and_zero_indexes_channel():
 
 
 @pytest.mark.parametrize(
-    "change, msg",
+    "device, msg",
     [
-        ({"knobs": PEAK.knobs[:7]}, "knob pairs"),
-        ({"channel": 17}, "channel"),
-        ({"labels": {**PEAK.labels, 1: "Mod"}}, "can't carry"),
-        ({"labels": {**PEAK.labels, 120: "x"}}, "can't carry"),
-        ({"knobs": ((2, None),) + PEAK.knobs[1:]}, "no label"),
-        ({"labels": {**PEAK.labels, 7: 'Vol "x"'}}, "unsafe"),
-        ({"labels": {**PEAK.labels, 7: "A&B"}}, "unsafe"),
-        ({"name": "P<k"}, "unsafe"),
+        (replace(PEAK, knobs=PEAK.knobs[:7]), "knob pairs"),
+        (replace(PEAK, channel=17), "channel"),
+        (replace(PEAK, labels={**PEAK.labels, 1: "Mod"}), "can't carry"),
+        (replace(PEAK, labels={**PEAK.labels, 120: "x"}), "can't carry"),
+        (replace(PEAK, knobs=((2, None),) + PEAK.knobs[1:]), "no label"),
+        (replace(PEAK, labels={**PEAK.labels, 7: 'Vol "x"'}), "unsafe"),
+        (replace(PEAK, labels={**PEAK.labels, 7: "A&B"}), "unsafe"),
+        (replace(PEAK, name="P<k"), "unsafe"),
     ],
 )
-def test_validate_rejects(change, msg):
+def test_validate_rejects(device: Device, msg: str):
     with pytest.raises(ValueError, match=msg):
-        validate(replace(PEAK, **change))
+        validate(device)
 
 
 def test_explainer_lists_every_knob_and_escapes():

@@ -21,7 +21,7 @@ const rendered = await Promise.all(
 );
 
 const tagColors: Record<string, string> = {
-  feature: "var(--accent)",
+  feature: "var(--accent-text)",
   fix: "var(--teal)",
   improvement: "var(--text-secondary)",
 };
@@ -124,7 +124,7 @@ const tagColors: Record<string, string> = {
   }
   .changelog-body ul > li::before {
     content: "→ ";
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .changelog-body img {
     max-width: 100%;

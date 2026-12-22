@@ -30,6 +30,8 @@ export default defineConfig({
   site: "https://deluge.quest",
   integrations: [svelte(), sitemap()],
   markdown: {
+    // Shiki's default theme has comments at 3:1 contrast.
+    shikiConfig: { theme: "github-dark-default" },
     rehypePlugins: [rehypeExternalLinks],
   },
 });

@@ -21,6 +21,8 @@ export default defineConfig({
       reporter: ['text', 'lcov'],
       reportsDirectory: 'coverage',
       include: ['src/lib/**/*.ts', 'src/components/**/*.svelte'],
+      // Line-coverage floor: the measured number, rounded down. Raise it, never lower it.
+      thresholds: { lines: 95 },
     },
   },
 });

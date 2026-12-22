@@ -36,9 +36,10 @@ fetch-fixtures:
 test:
   uv run pytest tests/ -v
 
-# Run tests with coverage (terminal + lcov for unified report)
+# Run tests with coverage (terminal + lcov for unified report).
+# Counts branches too, so the line-coverage floor does not apply here; `just check` holds it.
 test-cov:
-  uv run pytest tests/ -v --cov=deluge_tools --cov-branch --cov-report=term-missing --cov-report=lcov:coverage/python.lcov
+  uv run pytest tests/ -v --cov --cov-branch --cov-fail-under=0 --cov-report=term-missing --cov-report=lcov:coverage/python.lcov
 
 # Lint with ruff
 lint:
@@ -80,6 +81,10 @@ web-dev:
 web-build:
   cd web && npm run build
 
+# Build, then fail if the home page scores under 95 in Lighthouse (performance, accessibility, best practices)
+web-lighthouse: web-build
+  cd web && node scripts/lighthouse.ts dist
+
 # Lint the web frontend
 web-lint:
   cd web && npm run lint
@@ -92,9 +97,10 @@ web-typecheck:
 web-test:
   cd web && npm test
 
-# Run web frontend tests with coverage (lcov for unified report)
+# Run web frontend tests with coverage (lcov for unified report).
+# No floor here, so `just coverage` still builds its report below it; `just check` holds it.
 web-test-cov:
-  cd web && npx vitest run --coverage
+  cd web && npm run coverage -- --coverage.thresholds.lines=0
 
 # Run the real-Pyodide integration test (real WASM runtime, real wheel, no mocks;
 # needs network on first run to fetch Pyodide's package set, then ~3s cached).
@@ -210,7 +216,7 @@ deluge-backup-win cmd msg="":
 # Full install (Python + web)
 setup: install web-install
 
-# Run full test suite with summary
+# Run full test suite with summary (fails below the line-coverage floors, like CI)
 check:
   #!/bin/bash
   set +e
@@ -230,10 +236,10 @@ check:
   failed=0
   run_step "ruff check"      uv run ruff check deluge_tools/ tests/ || failed=1
   run_step "pyright"          uv run pyright || failed=1
-  run_step "pytest"           uv run pytest tests/ -v || failed=1
+  run_step "pytest + floor"   uv run pytest tests/ -v --cov || failed=1
   run_step "biome lint"       bash -c 'cd web && npm run lint' || failed=1
   run_step "svelte-check"     bash -c 'cd web && npx svelte-check --tsconfig ./tsconfig.json' || failed=1
-  run_step "vitest"           bash -c 'cd web && npm test' || failed=1
+  run_step "vitest + floor"   bash -c 'cd web && npm run coverage' || failed=1
   printf "\n\033[1m─── Summary ───\033[0m\n"
   for r in "${results[@]}"; do echo -e "$r"; done
   if [ $failed -ne 0 ]; then

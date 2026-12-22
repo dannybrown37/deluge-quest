@@ -11,6 +11,8 @@ NOTE_RECORD_SIZE_WITH_LIFT = 11
 CLIP_INSTANCE_SIZE = 12
 ARRANGEMENT_ONLY_FLAG = 0x80000000
 
+InstrumentKey = tuple[str | int | None, ...]
+
 
 @dataclass
 class Note:
@@ -26,7 +28,7 @@ class NoteRow:
     drum_index: int | None = None
     drum_name: str | None = None
     sample_path: str | None = None
-    notes: list[Note] = field(default_factory=list)
+    notes: list[Note] = field(default_factory=list[Note])
 
 
 @dataclass
@@ -43,7 +45,7 @@ class Clip:
     instrument_sub_slot: int
     is_kit: bool = False
     length: int = 0
-    rows: list[NoteRow] = field(default_factory=list)
+    rows: list[NoteRow] = field(default_factory=list[NoteRow])
     sound_params: ClipSoundParams | None = None
 
 
@@ -96,10 +98,10 @@ class PatchCable:
 
 @dataclass
 class ClipSoundParams:
-    params: dict[str, str] = field(default_factory=dict)
+    params: dict[str, str] = field(default_factory=dict[str, str])
     envelope1: EnvelopePatch = field(default_factory=EnvelopePatch)
     envelope2: EnvelopePatch = field(default_factory=EnvelopePatch)
-    patch_cables: list[PatchCable] = field(default_factory=list)
+    patch_cables: list[PatchCable] = field(default_factory=list[PatchCable])
 
 
 @dataclass
@@ -111,9 +113,9 @@ class Instrument:
     sub_slot: int = -1
     midi_channel: int | None = None
     cv_channel: int | None = None
-    clip_instances: list[ClipInstance] = field(default_factory=list)
-    drum_names: list[str] = field(default_factory=list)
-    drum_sample_paths: list[str | None] = field(default_factory=list)
+    clip_instances: list[ClipInstance] = field(default_factory=list[ClipInstance])
+    drum_names: list[str] = field(default_factory=list[str])
+    drum_sample_paths: list[str | None] = field(default_factory=list[str | None])
     sound: SoundPatch | None = None
 
 
@@ -128,11 +130,11 @@ class AudioClip:
 class Song:
     firmware_version: str = ""
     root_note: int = 0
-    mode_notes: list[int] = field(default_factory=list)
+    mode_notes: list[int] = field(default_factory=list[int])
     bpm: float = 120.0
-    instruments: list[Instrument] = field(default_factory=list)
-    clips: list[Clip] = field(default_factory=list)
-    audio_clips: list[AudioClip] = field(default_factory=list)
+    instruments: list[Instrument] = field(default_factory=list[Instrument])
+    clips: list[Clip] = field(default_factory=list[Clip])
+    audio_clips: list[AudioClip] = field(default_factory=list[AudioClip])
     in_arrangement_view: bool = False
 
 
@@ -141,7 +143,7 @@ def _parse_note_records(hex_str: str | None, record_size: int) -> list[Note]:
         return []
     raw = hex_str.removeprefix("0x")
     data = bytes.fromhex(raw)
-    notes = []
+    notes: list[Note] = []
     for i in range(0, len(data), record_size):
         chunk = data[i : i + record_size]
         if len(chunk) < record_size:
@@ -166,7 +168,7 @@ def parse_clip_instances(hex_str: str | None) -> list[ClipInstance]:
         return []
     raw = hex_str.removeprefix("0x")
     data = bytes.fromhex(raw)
-    instances = []
+    instances: list[ClipInstance] = []
     for i in range(0, len(data), CLIP_INSTANCE_SIZE):
         chunk = data[i : i + CLIP_INSTANCE_SIZE]
         if len(chunk) < CLIP_INSTANCE_SIZE:
@@ -192,7 +194,7 @@ def _parse_clip_note_rows(
     drum_names: list[str] | None = None,
     drum_sample_paths: list[str | None] | None = None,
 ) -> list[NoteRow]:
-    rows = []
+    rows: list[NoteRow] = []
     for nr in clip.findall("noteRows/noteRow"):
         row = NoteRow()
         y = nr.get("y")
@@ -267,7 +269,7 @@ def _parse_sound_patch(sound_el: ET.Element) -> SoundPatch:
     )
 
 
-def _parse_clip_sound_params(clip_el: ET.Element) -> ClipSoundParams | None:
+def parse_clip_sound_params(clip_el: ET.Element) -> ClipSoundParams | None:
     sp_el = clip_el.find("soundParams")
     if sp_el is None:
         return None
@@ -302,7 +304,7 @@ def _parse_clip_sound_params(clip_el: ET.Element) -> ClipSoundParams | None:
 
 def _instrument_key(
     slot: int, sub: int, preset_name: str | None, preset_folder: str | None
-) -> tuple:
+) -> InstrumentKey:
     if slot == -1 and preset_name is not None:
         return ("name", preset_name, preset_folder)
     return ("slot", slot, sub)
@@ -329,8 +331,8 @@ _INSTRUMENT_TAG_TO_TYPE = {
 }
 
 
-def _parse_instruments(root: ET.Element) -> dict[tuple, Instrument]:
-    instrument_map: dict[tuple, Instrument] = {}
+def _parse_instruments(root: ET.Element) -> dict[InstrumentKey, Instrument]:
+    instrument_map: dict[InstrumentKey, Instrument] = {}
     audio_output_count = 0
     for inst_el in root.findall("instruments/*"):
         inst_type = _INSTRUMENT_TAG_TO_TYPE.get(inst_el.tag)
@@ -396,7 +398,7 @@ def _parse_audio_clips(root: ET.Element) -> list[AudioClip]:
 
 
 def _parse_instrument_clip(
-    clip_el: ET.Element, index: int, instrument_map: dict[tuple, Instrument]
+    clip_el: ET.Element, index: int, instrument_map: dict[InstrumentKey, Instrument]
 ) -> Clip:
     slot = int(clip_el.get("instrumentPresetSlot", "-1"))
     sub = int(clip_el.get("instrumentPresetSubSlot", "-1"))
@@ -416,7 +418,7 @@ def _parse_instrument_clip(
             inst.drum_names if inst and inst.is_kit else None,
             inst.drum_sample_paths if inst and inst.is_kit else None,
         ),
-        sound_params=_parse_clip_sound_params(clip_el),
+        sound_params=parse_clip_sound_params(clip_el),
     )
 
 

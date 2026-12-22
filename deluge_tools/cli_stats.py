@@ -15,7 +15,7 @@ from deluge_tools.analyzer import SongStats, analyze_song
 from deluge_tools.parser import parse_song
 
 
-def _browse_for_folder() -> Path | None:
+def browse_for_folder() -> Path | None:
     if shutil.which("powershell.exe"):
         ps_cmd = (
             "Add-Type -AssemblyName System.Windows.Forms; "
@@ -44,7 +44,7 @@ def _browse_for_folder() -> Path | None:
     return None
 
 
-def _prompt_for_path() -> Path:
+def prompt_for_path() -> Path:
     if not sys.stdin.isatty():
         print(
             "error: no paths given and stdin is not a TTY\nusage: deluge-stats <path> [<path> ...]",
@@ -53,7 +53,7 @@ def _prompt_for_path() -> Path:
         sys.exit(1)
 
     print("No paths given. Opening folder picker...")
-    selected = _browse_for_folder()
+    selected = browse_for_folder()
     if selected and selected.exists():
         print(f"Selected: {selected}")
         return selected
@@ -71,12 +71,12 @@ def _prompt_for_path() -> Path:
 _APP_MANAGED_DIRS = {"SOFT_DELETE", "REPAIR_BACKUP"}
 
 
-def _is_app_managed(path: Path) -> bool:
+def is_app_managed(path: Path) -> bool:
     """SOFT_DELETE/ and REPAIR_BACKUP/ are app-managed, not card content — never scan them."""
     return bool(_APP_MANAGED_DIRS & {part.upper() for part in path.parts})
 
 
-def _collect_songs(paths: list[Path]) -> list[Path]:
+def collect_songs(paths: list[Path]) -> list[Path]:
     songs: list[Path] = []
     for p in paths:
         if p.is_dir():
@@ -84,10 +84,10 @@ def _collect_songs(paths: list[Path]) -> list[Path]:
             songs.extend(sorted(p.rglob("*.xml")))
         elif p.is_file():
             songs.append(p)
-    return [s for s in songs if not _is_app_managed(s)]
+    return [s for s in songs if not is_app_managed(s)]
 
 
-def _is_deluge_xml(path: Path) -> bool:
+def is_deluge_xml(path: Path) -> bool:
     try:
         for _, elem in ET.iterparse(path, events=["start"]):
             return elem.tag == "song"
@@ -96,8 +96,8 @@ def _is_deluge_xml(path: Path) -> bool:
     return False
 
 
-def _analyze_file(path: Path) -> SongStats | None:
-    if not _is_deluge_xml(path):
+def analyze_file(path: Path) -> SongStats | None:
+    if not is_deluge_xml(path):
         return None
     try:
         song = parse_song(path)
@@ -109,7 +109,7 @@ def _analyze_file(path: Path) -> SongStats | None:
     return stats
 
 
-def _print_table(all_stats: list[SongStats], sort_by: str) -> None:
+def print_table(all_stats: list[SongStats], sort_by: str) -> None:
     sort_keys: dict[str, Callable[[SongStats], Any]] = {
         "name": lambda s: s.filename.lower(),
         "bpm": lambda s: s.bpm,
@@ -151,7 +151,7 @@ def _print_table(all_stats: list[SongStats], sort_by: str) -> None:
         print("  ".join(cell.ljust(widths[i]) for i, cell in enumerate(row)))
 
 
-def _print_summary(all_stats: list[SongStats]) -> None:
+def print_summary(all_stats: list[SongStats]) -> None:
     total = len(all_stats)
     arr_count = sum(1 for s in all_stats if s.has_arrangement)
     bpms = [s.bpm for s in all_stats]
@@ -203,17 +203,17 @@ def main(argv: list[str] | None = None) -> None:
         if not sys.stdin.isatty():
             parser.print_help()
             sys.exit(1)
-        selected = _prompt_for_path()
+        selected = prompt_for_path()
         args.paths = [selected]
 
-    song_files = _collect_songs(args.paths)
+    song_files = collect_songs(args.paths)
     if not song_files:
         print("No .XML files found.", file=sys.stderr)
         sys.exit(1)
 
     all_stats: list[SongStats] = []
     for path in song_files:
-        stats = _analyze_file(path)
+        stats = analyze_file(path)
         if stats:
             all_stats.append(stats)
 
@@ -221,10 +221,10 @@ def main(argv: list[str] | None = None) -> None:
         print("No valid songs found.", file=sys.stderr)
         sys.exit(1)
 
-    _print_table(all_stats, args.sort)
+    print_table(all_stats, args.sort)
 
     if not args.no_summary:
-        _print_summary(all_stats)
+        print_summary(all_stats)
 
 
 if __name__ == "__main__":

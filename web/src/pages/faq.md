@@ -1,4 +1,5 @@
 ---
+
 layout: ../layouts/ProseLayout.astro
 title: Frugally Anticipated Queries
 description: About deluge.quest's open source utilities for the Synthstrom Deluge.
@@ -8,7 +9,7 @@ description: About deluge.quest's open source utilities for the Synthstrom Delug
 
 deluge.quest is a love letter to the [Synthstrom Deluge](https://synthstrom.com/product/deluge/).
 
-## ...what does that *mean*?
+## ...what does that _mean_?
 
 This website represents a personal quest to compile disparate tools into an incredibly ergonomic, secure, easy-to-use interface, available on any device with a web browser.
 
@@ -56,7 +57,7 @@ No data you load onto the site is sent to a server. All of the tools run directl
 
 I jokingly toyed with the idea of a "donate patches to the site author" button, but the [Card Management](/manage) tool has revealed the sheer number of unused patches and samples I already have. I can't manage even more of them! (Unless you've got really good ones, in which case, please [reach out](mailto:danny@deluge.quest) to me. I legit would appreciate some great Deluge patches.)
 
-## What *are* you tracking?
+## What _are_ you tracking?
 
 The site is tracking song plays and tool usage counts: basic analytics to understand how people use the site.
 

@@ -9,6 +9,7 @@ import {
   setChannelLabel,
 } from "../lib/channelLabels";
 import { DEMO_SONGS, fetchAllDemoXmls } from "../lib/demoSong";
+import { errorMessage, isAbortError } from "../lib/errors";
 import {
   analyzeStats,
   convertToMusicXML,
@@ -526,10 +527,10 @@ async function openFolderWithAccess() {
 
     adoptCardStore();
     await processFromCardStore();
-  } catch (e: any) {
-    if (e?.name !== "AbortError") {
+  } catch (e) {
+    if (!isAbortError(e)) {
       status = "error";
-      errorMsg = e.message || "Failed to open folder";
+      errorMsg = errorMessage(e, "Failed to open folder");
     }
   }
 }
@@ -567,9 +568,9 @@ async function processFromCardStore() {
     progressPct = 100;
     saveToSession();
     trackToolAction("stats", "analyze_card");
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Analysis failed";
+    errorMsg = errorMessage(e, "Analysis failed");
     trackToolAction("stats", "analyze_error");
   }
 }
@@ -601,7 +602,7 @@ async function deleteSong(filename: string) {
     filePaths = paths;
     cardStore.songXmls.delete(path);
     saveToSession();
-  } catch (e: any) {
+  } catch (e) {
     console.error(`Failed to delete ${filename}:`, e);
   } finally {
     const rm = new Set(deletingFiles);
@@ -662,9 +663,9 @@ async function processFiles(entries: DroppedFile[]) {
         xml: fileContents.get(e.file.name) ?? "",
       })),
     );
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Analysis failed";
+    errorMsg = errorMessage(e, "Analysis failed");
   }
 }
 
@@ -675,14 +676,13 @@ async function tryAdoptDroppedDirectoryHandle(
   items: DataTransferItemList,
 ): Promise<boolean> {
   const item = Array.from(items).find((i) => i.kind === "file");
-  const getAsFileSystemHandle = (item as any)?.getAsFileSystemHandle;
-  if (!item || typeof getAsFileSystemHandle !== "function") return false;
+  if (!item?.getAsFileSystemHandle) return false;
 
-  const handle = await getAsFileSystemHandle.call(item);
+  const handle = await item.getAsFileSystemHandle();
   if (handle?.kind !== "directory") return false;
 
   try {
-    await (handle as any).requestPermission?.({ mode: "readwrite" });
+    await handle.requestPermission?.({ mode: "readwrite" });
   } catch {}
 
   status = "indexing";
@@ -704,9 +704,9 @@ async function tryAdoptDroppedDirectoryHandle(
     }
     adoptCardStore();
     await processFromCardStore();
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Failed to read dropped folder";
+    errorMsg = errorMessage(e, "Failed to read dropped folder");
   }
   return true;
 }
@@ -736,7 +736,7 @@ async function handleDrop(e: DragEvent) {
   if (files?.length) {
     const entries = Array.from(files)
       .filter((f) => f.name.toLowerCase().endsWith(".xml"))
-      .map((f) => ({ file: f, path: (f as any).webkitRelativePath || f.name }));
+      .map((f) => ({ file: f, path: f.webkitRelativePath || f.name }));
     await processFiles(filterToSongsDir(entries));
   }
 }
@@ -765,9 +765,9 @@ async function loadDemo() {
     progressPct = 100;
     saveToSession();
     trackToolAction("stats", "analyze_drop");
-  } catch (e: any) {
+  } catch (e) {
     status = "error";
-    errorMsg = e.message || "Failed to load example songs";
+    errorMsg = errorMessage(e, "Failed to load example songs");
   } finally {
     loadingDemo = false;
   }
@@ -788,7 +788,7 @@ function handleInputChange(e: Event) {
   if (!files?.length) return;
   const entries = Array.from(files)
     .filter((f) => f.name.toLowerCase().endsWith(".xml"))
-    .map((f) => ({ file: f, path: (f as any).webkitRelativePath || f.name }));
+    .map((f) => ({ file: f, path: f.webkitRelativePath || f.name }));
   processFiles(filterToSongsDir(entries));
 }
 
@@ -846,8 +846,8 @@ async function convertScore(filename: string) {
     convertedFiles = new Map(convertedFiles).set(filename, musicxml);
     trackToolAction("stats", "convert_score");
     downloadMusicXml(filename);
-  } catch (e: any) {
-    errorMsg = `Score conversion failed for ${filename}: ${e.message}`;
+  } catch (e) {
+    errorMsg = `Score conversion failed for ${filename}: ${errorMessage(e, "unknown error")}`;
   } finally {
     convertingFile = "";
   }
@@ -1247,7 +1247,7 @@ function reset() {
 
         {#if keyMatrix.roots.length > 0}
           <div class="key-matrix">
-            <h4 class="matrix-title">Key usage</h4>
+            <h2 class="matrix-title">Key usage</h2>
             <div class="matrix-wrap">
               <table class="matrix-table">
                 <thead>
@@ -1309,7 +1309,7 @@ function reset() {
     background: var(--accent-dim);
   }
   .dropzone:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   .dropzone-icon {
@@ -1330,7 +1330,7 @@ function reset() {
     color: var(--text-secondary);
   }
   .dropzone-browse {
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     text-decoration: underline;
   }
@@ -1338,13 +1338,12 @@ function reset() {
     background: none;
     border: none;
     font: inherit;
-    padding: 0;
+    padding: 0.25rem 0;
   }
   .dropzone-hint {
     font-size: 0.8rem;
     color: var(--text-secondary);
     margin-top: 0.75rem;
-    opacity: 0.7;
   }
 
   .demo-cta {
@@ -1384,7 +1383,7 @@ function reset() {
     transition: color 0.05s;
   }
   .pipeline-step--active {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 500;
   }
   .pipeline-dot {
@@ -1550,7 +1549,6 @@ function reset() {
   .folder-count {
     margin-left: auto;
     font-size: 0.75rem;
-    opacity: 0.6;
   }
 
   .table-wrap {
@@ -1637,7 +1635,7 @@ function reset() {
     border: 1px solid var(--accent);
     border-radius: 3px;
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.05s, background 0.05s, color 0.05s;
@@ -1648,7 +1646,7 @@ function reset() {
   }
   .score-btn:hover {
     background: var(--accent);
-    color: var(--ground);
+    color: var(--on-accent);
   }
   .score-btn--busy {
     opacity: 1;
@@ -1673,11 +1671,11 @@ function reset() {
     color: var(--ground);
   }
   .delete-btn {
-    border-color: #c47a7a;
-    color: #c47a7a;
+    border-color: var(--danger);
+    color: var(--danger);
   }
   .delete-btn:hover:not(:disabled) {
-    background: #c47a7a;
+    background: var(--danger);
     color: var(--ground);
   }
   .delete-btn:disabled {
@@ -1703,11 +1701,11 @@ function reset() {
     padding: 0.05rem 0.1rem;
     line-height: 1.2;
   }
-  .type-badge--synth { color: #D4A847; }
-  .type-badge--kit { color: #5AABAC; }
-  .type-badge--midi { color: #7A9EC4; }
-  .type-badge--cv { color: #A87AD4; }
-  .type-badge--audio { color: #C47A7A; }
+  .type-badge--synth { color: var(--accent-text); }
+  .type-badge--kit { color: var(--teal); }
+  .type-badge--midi { color: var(--info); }
+  .type-badge--cv { color: var(--violet); }
+  .type-badge--audio { color: var(--danger); }
   .cell-center {
     text-align: center;
   }
@@ -1727,7 +1725,7 @@ function reset() {
     font-style: italic;
   }
   .row--error td {
-    color: #c47a7a;
+    color: var(--danger);
   }
 
   .sort-btn {
@@ -1745,7 +1743,7 @@ function reset() {
     color: var(--text);
   }
   .sort-btn--active {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .sort-arrow {
     font-size: 0.6rem;
@@ -1768,13 +1766,13 @@ function reset() {
   }
   .key-error {
     font-size: 0.7rem;
-    color: #c47a7a;
+    color: var(--danger);
     cursor: default;
   }
   .key-chip--active {
     border-color: var(--accent);
     background: var(--accent-dim);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .filter-row--channels {
@@ -1799,7 +1797,7 @@ function reset() {
   }
   .mode-toggle:hover {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .gear-btn {
     background: none;
@@ -1923,7 +1921,7 @@ function reset() {
     border-radius: 3px;
   }
   .matrix-cell--active {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: -1px;
   }
   .matrix-btn {
@@ -1932,7 +1930,7 @@ function reset() {
     font: inherit;
     font-family: 'DM Mono', monospace;
     font-weight: 500;
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     padding: 0.15rem 0.3rem;
     border-radius: 3px;
@@ -1940,14 +1938,14 @@ function reset() {
   }
   .matrix-btn:hover {
     background: var(--accent);
-    color: var(--ground);
+    color: var(--on-accent);
   }
 
   .error-card {
-    border-color: #c47a7a;
+    border-color: var(--danger);
   }
   .error-msg {
-    color: #c47a7a;
+    color: var(--danger);
     margin-bottom: 1rem;
     font-size: 0.9rem;
   }
@@ -1974,7 +1972,7 @@ function reset() {
   .btn-secondary:hover { background: var(--surface); }
   .btn-ghost {
     background: none;
-    color: var(--accent);
+    color: var(--accent-text);
     border: none;
     padding: 0.4rem 0.5rem;
     font-size: 0.75rem;

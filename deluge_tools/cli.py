@@ -16,7 +16,7 @@ MUSESCORE_PATHS = [
 ]
 
 
-def _find_musescore() -> str | None:
+def find_musescore() -> str | None:
     for name in ("mscore", "musescore", "MuseScore4"):
         if shutil.which(name):
             return name
@@ -26,8 +26,8 @@ def _find_musescore() -> str | None:
     return None
 
 
-def _open_in_musescore(file_path: Path) -> bool:
-    ms = _find_musescore()
+def open_in_musescore(file_path: Path) -> bool:
+    ms = find_musescore()
     if ms is None:
         return False
 
@@ -143,14 +143,15 @@ def main(argv: list[str] | None = None) -> None:
             note_count = len(part.flatten().notes)
             print(f"  Part: {part.partName} — {note_count} notes")
         if fmt == "text":
-            output_path.write_text(score.show("text", returnRecordingFilePath=True) or "")
+            text = score.show("text", returnRecordingFilePath=True)  # pyright: ignore[reportUnknownMemberType] -- untyped in music21
+            output_path.write_text(text or "")
         else:
-            score.write(fmt, fp=str(output_path))
+            score.write(fmt, fp=str(output_path))  # pyright: ignore[reportUnknownMemberType] -- untyped in music21
 
     print(f"Written: {output_path}")
 
     if not args.no_open and fmt in ("musicxml", "midi"):
-        if _open_in_musescore(output_path):
+        if open_in_musescore(output_path):
             print("Opening in MuseScore...")
         else:
             print("MuseScore not found — use --no-open to suppress this message", file=sys.stderr)
