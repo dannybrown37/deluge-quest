@@ -81,7 +81,7 @@ web-dev:
 web-build:
   cd web && npm run build
 
-# Build, then fail if the home page scores under 95 in Lighthouse (performance, accessibility, best practices)
+# Build, then fail if the home page scores under the Lighthouse floors in web/scripts/lighthouse.ts
 web-lighthouse: web-build
   cd web && node scripts/lighthouse.ts dist
 

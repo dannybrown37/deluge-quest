@@ -1,6 +1,6 @@
 name: Lighthouse
 
-# Floor for the built site: 95 in performance, accessibility and best practices.
+# Floors for the built site: FLOORS in web/scripts/lighthouse.ts.
 on:
   workflow_dispatch:
   pull_request:
