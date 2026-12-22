@@ -93,9 +93,9 @@ export async function convertMidiToDelugeXml(
   fileName: string,
   pyodide: Pyodide,
 ): Promise<string> {
-  await pyodide.loadPackage("micropip");
+  // packaging is mido's only runtime dep; deps: false below won't fetch it.
+  await pyodide.loadPackage(["micropip", "packaging"]);
   const micropip = pyodide.pyimport("micropip");
-  // mido's only runtime dep, packaging, is already loaded as micropip's dependency.
   await micropip.install.callKwargs(`${PYODIDE_BASE}${MIDO_WHEEL}`, {
     deps: false,
   });

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 export const CORE_FILES = [
   "pyodide.mjs",
-  "pyodide.asm.js",
+  "pyodide.asm.mjs",
   "pyodide.asm.wasm",
   "python_stdlib.zip",
   "pyodide-lock.json",
@@ -17,10 +17,10 @@ export const CORE_FILES = [
 
 // micropip/packaging hashes match pyodide-lock.json; mido matches PyPI.
 export const WHEEL_HASHES = {
-  "micropip-0.9.0-py3-none-any.whl":
-    "034f22763607744f982d2911170c50b496a38b8ba0535e5a09618475b1d7b051",
-  "packaging-24.2-py3-none-any.whl":
-    "fbf6a5ace596eb8e28fe0089ecfc0bca2eb3930563e9ca06acb98ea5302b99f7",
+  "micropip-0.11.1-py3-none-any.whl":
+    "e2d52886594fd4cd0d0847110a1c34ae0134d3a970eb4496d3b5eb31ee2d8af6",
+  "packaging-26.1-py3-none-any.whl":
+    "565acbbea54da30348b6d68b6a54373e6f777987db9f1db6966b4b3a5060d303",
   "mido-1.3.3-py3-none-any.whl":
     "01033c9b10b049e4436fca2762194ca839b09a4334091dd3c34e7f4ae674fd8a",
 };

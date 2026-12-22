@@ -257,7 +257,7 @@ Keep new `deluge_tools` code stdlib-only unless it is deliberately CLI-only.
 No Python runtime code comes from a third-party CDN. `scripts/vendor-pyodide.mjs` runs as
 `predev`/`prebuild` and fills `web/public/pyodide/` (gitignored) with:
 
-- core runtime (`pyodide.mjs`, `.asm.js`, `.asm.wasm`, `python_stdlib.zip`, `pyodide-lock.json`)
+- core runtime (`pyodide.mjs`, `.asm.mjs`, `.asm.wasm`, `python_stdlib.zip`, `pyodide-lock.json`)
   copied from the pinned `pyodide` npm package — integrity comes from `package-lock.json`
 - `vendor/pyodide/*.whl` — committed, each checked against `WHEEL_HASHES` in the script; the
   build fails on a mismatch or an unpinned wheel
@@ -267,6 +267,8 @@ wasm/stdlib/packages itself. **Upgrading Pyodide**: bump `pyodide` in `web/packa
 the micropip/packaging wheels with the ones named in the new `pyodide-lock.json` (update hashes
 from it), and re-run `just web-test-pyodide`. Needing any other Pyodide package means vendoring
 its wheel the same way — `loadPackage()` only resolves against `/pyodide/`.
+`packaging` is mido's dependency, not micropip's (micropip 0.11 vendors its own copy), so
+`convertMidiToDelugeXml` loads it by name.
 
 ### Browser API Constraints
 

@@ -8,7 +8,7 @@ in the browser via Pyodide, processing Deluge SD card files entirely client-side
 ```
 Astro 5           Static site generator — one .astro shell per page
 Svelte 5          UI framework — one island component per tool page
-Pyodide 0.27      Python-in-WASM — runs deluge_tools in the browser
+Pyodide 314       Python-in-WASM — runs deluge_tools in the browser
 Vercel             Hosting (free tier, static deploy)
 ```
 
