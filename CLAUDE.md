@@ -203,9 +203,10 @@ per audio file for shareable song links.
   `pyproject.toml` and `thresholds.lines` in `web/vitest.config.ts`. Raise them as coverage
   grows; never lower one to make a change pass. Write the missing tests.
 - **Lighthouse floor** — `.github/workflows/lighthouse.yml` (PRs that touch `web/`) builds the site
-  and runs `web/scripts/lighthouse.ts dist`: 95 in performance, accessibility and best practices on
+  and runs `web/scripts/lighthouse.ts dist`: the floors in its `FLOORS` (performance 98, accessibility 100, best practices 96) on
   the home page, median of 3 mobile runs after a warm-up. Same locally: `just web-lighthouse`. The
-  script is a copy of tarn's; keep them in step. Never lower the floor, fix the page.
+  script is a copy of tarn's; keep them in step. Never lower a floor, fix the page. Best practices is 96, not 100, because
+  the Umami script is refused on some machines, which logs a console error; CI scores 100.
 - **Svelte component testing** — `@testing-library/svelte` + `@sveltejs/vite-plugin-svelte`
   (already a transitive dep via `@astrojs/svelte`) are wired into `web/vitest.config.ts`.
   Two non-obvious pieces were required to make `.svelte` files importable in tests at all:
