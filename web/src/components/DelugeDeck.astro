@@ -1,0 +1,16 @@
+---
+import { deckScale, fitDeck } from "../lib/deckFit";
+import DelugeUI from "./DelugeUI.svelte";
+
+interface Props {
+  initialSongName?: string;
+}
+
+const { initialSongName } = Astro.props;
+---
+
+<DelugeUI client:load initialSongName={initialSongName} />
+<!-- Until the island loads, only this scales the deck; without it the page jumps on every load. The router
+     runs identical inline scripts once per visit, hence the rerun. -->
+<script is:inline data-astro-rerun set:html={`(${fitDeck})(${deckScale})`} />
+<span id="deck-fitted" hidden></span>

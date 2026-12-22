@@ -2,6 +2,7 @@
 import { navigate } from "astro:transitions/client";
 import { onDestroy, onMount } from "svelte";
 import { AudioVisualizer, type VisualizerMode } from "../lib/audioVisualizer";
+import { deckScale } from "../lib/deckFit";
 import { homeAudio } from "../lib/homeAudio";
 import { phoneCell } from "../lib/padLayout";
 import {
@@ -195,29 +196,28 @@ async function stepSong(delta: number) {
 }
 
 const DESIGN_WIDTH = 900;
-// Pads sit ~44.7px apart in the 900px design; below this scale they drop under 24px.
-const MIN_SCALE = 0.55;
-const FOOTER_RESERVE = 50;
 let wrapperWidth = DESIGN_WIDTH;
 let housingHeight = 0;
 let scalerEl: HTMLElement;
-let availableHeight = 9999;
+let scalerTop = 0;
+let viewportHeight = Infinity;
 
 function measureAvailable() {
   if (!scalerEl) return;
-  const top = scalerEl.getBoundingClientRect().top + window.scrollY;
-  availableHeight = window.innerHeight - top - FOOTER_RESERVE;
+  scalerTop = scalerEl.getBoundingClientRect().top + window.scrollY;
+  viewportHeight = window.innerHeight;
 }
 
 function resizeVisualizer() {
   if (visualizer) visualizer.resize();
 }
 
-$: heightScale =
-  housingHeight > 0 && availableHeight > 200
-    ? Math.max(MIN_SCALE, availableHeight / housingHeight)
-    : 1;
-$: scale = Math.min(1, wrapperWidth / DESIGN_WIDTH, heightScale);
+$: scale = deckScale({
+  wrapperWidth,
+  deckHeight: housingHeight,
+  top: scalerTop,
+  viewportHeight,
+});
 $: offsetX = (wrapperWidth - DESIGN_WIDTH * scale) / 2;
 $: if (scale && mounted) requestAnimationFrame(resizeVisualizer);
 

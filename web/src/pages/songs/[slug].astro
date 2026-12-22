@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseFile } from "music-metadata";
-import DelugeUI from "../../components/DelugeUI.svelte";
+import DelugeDeck from "../../components/DelugeDeck.astro";
 import SongPlayer from "../../components/SongPlayer.svelte";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
@@ -77,6 +77,7 @@ const description = [song.genre, song.year, song.duration]
 ---
 
 <BaseLayout
+  paintAfter="deck-fitted"
   title={song.name}
   description={`${song.name} — ${description} — Made on the Synthstrom Deluge`}
 >
@@ -97,7 +98,7 @@ const description = [song.genre, song.year, song.duration]
           {song.duration && <span class="tag">{song.duration}</span>}
         </div>
       </div>
-      <DelugeUI client:load initialSongName={song.name} />
+      <DelugeDeck initialSongName={song.name} />
       <div class="song-footer">
         <button class="share-btn" id="desktop-share" data-url={pageUrl} data-name={song.name}>Share</button>
         <span class="credit">Made on the <a href="https://synthstrom.com/product/deluge/" target="_blank" rel="noopener">Synthstrom Deluge</a></span>

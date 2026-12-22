@@ -1,5 +1,5 @@
 // Lighthouse floor for a built static site: serves the folder on this machine, takes the median of
-// 3 mobile runs after one warm-up, exits 1 if a gated category is under FLOOR.
+// 3 mobile runs after one warm-up, exits 1 if a gated category is under its floor in FLOORS.
 // Node built-ins only, so another static site can copy this file and .github/workflows/lighthouse.yml.
 // LIGHTHOUSE, RUNS and the flags match lighthouse() in dannybrown37/gather.py: change both together.
 import { execFile } from "node:child_process";
@@ -19,9 +19,8 @@ import { delimiter, extname, join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const LIGHTHOUSE = "lighthouse@13.8.0";
-const FLOOR = 95;
 const RUNS = 3;
 const MAX_TRIES = 5;
 const RUN_TIMEOUT_MS = 240_000;
@@ -29,6 +28,12 @@ const RUN_TIMEOUT_MS = 240_000;
 export const CATEGORIES = ["performance", "accessibility", "best-practices"] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type Scores = Record<Category, number | null>;
+/** What the site reliably reaches. Raise them as it gets better; never lower one. */
+export const FLOORS: Record<Category, number> = {
+  performance: 98,
+  accessibility: 100,
+  "best-practices": 96,
+};
 export type Report = {
   runtimeError?: { code: string };
   categories?: Partial<
@@ -41,8 +46,8 @@ type Result = { warmUp: Scores | null; runs: Run[] };
 
 const HELP = `Usage: node scripts/lighthouse.ts <folder> [--gate <categories>]
 
-Fails if the built site in <folder> scores under ${FLOOR} (median of ${RUNS} mobile runs,
-after one warm-up run that is shown but not counted).
+Fails if the built site in <folder> scores under ${CATEGORIES.map((c) => `${FLOORS[c]} in ${c}`).join(", ")}
+(median of ${RUNS} mobile runs, after one warm-up run that is shown but not counted).
 
   --gate      comma list of categories that can fail the run (default: ${CATEGORIES.join(",")});
               the others are still measured and shown
@@ -94,7 +99,7 @@ export function medianScores(runs: Scores[]): Scores {
 }
 
 export function failing(median: Scores, gate: Category[]): Category[] {
-  return gate.filter((c) => (median[c] ?? 0) < FLOOR);
+  return gate.filter((c) => (median[c] ?? 0) < FLOORS[c]);
 }
 
 /**
@@ -247,11 +252,11 @@ async function runLighthouse(url: string): Promise<Report | null> {
 function table({ warmUp, runs }: Result, median: Scores, gate: Category[]): string {
   const rows = CATEGORIES.map((c) => {
     const state = !gate.includes(c) ? "not gated" : failing(median, [c]).length ? "FAIL" : "pass";
-    return `| ${c} | ${warmUp?.[c] ?? "-"} | ${runs.map((r) => r.scores[c] ?? "-").join(", ")} | ${median[c] ?? "-"} | ${state} |`;
+    return `| ${c} | ${warmUp?.[c] ?? "-"} | ${runs.map((r) => r.scores[c] ?? "-").join(", ")} | ${median[c] ?? "-"} | ${FLOORS[c]} | ${state} |`;
   });
   return [
-    `| Lighthouse (mobile) | warm-up (not counted) | runs | median | floor ${FLOOR} |`,
-    "|---|---|---|---|---|",
+    `| Lighthouse (mobile) | warm-up (not counted) | runs | median | floor | |`,
+    "|---|---|---|---|---|---|",
     ...rows,
   ].join("\n");
 }
@@ -281,7 +286,7 @@ async function main(argv: string[]): Promise<number> {
     const lines = [table(result, median, gate)];
     for (const c of failed) {
       const worst = runs.reduce((a, b) => ((b.scores[c] ?? 0) < (a.scores[c] ?? 0) ? b : a));
-      lines.push("", `${c} is under ${FLOOR}. Points lost in the worst run:`, "");
+      lines.push("", `${c} is under ${FLOORS[c]}. Points lost in the worst run:`, "");
       lines.push(...lostPoints(worst.report, c).map((l) => `- ${l}`));
     }
     console.log(lines.join("\n"));

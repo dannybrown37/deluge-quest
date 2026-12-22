@@ -115,6 +115,10 @@ Prose-only pages are Markdown instead (see `/faq`).
 | `/faq` | — | Hand-written prose. It is `src/pages/faq.md` (Markdown), rendered through `ProseLayout.astro` — edit the Markdown, not HTML |
 | `404` | — | `src/pages/404.astro`. Static not-found page, plain `BaseLayout` wrapper, no Svelte island |
 
+`/` and `/songs/[slug]` mount `DelugeUI` through `DelugeDeck.astro`, which adds an inline script that
+sizes the deck before the island loads. Those pages pass `paintAfter="deck-fitted"` to `BaseLayout`, so
+the browser waits for that script before its first paint. Without either, the page jumps on load.
+
 **Prose pages are Markdown.** Drop a `.md` file in `src/pages/` with
 `layout: ../layouts/ProseLayout.astro` plus `title` and `description` frontmatter — the title
 becomes the `<h1>`, the nav/footer/theme come from `BaseLayout`, and all the prose styling is in
@@ -142,6 +146,7 @@ per audio file for shareable song links.
 | `padSounds.ts` | 8 Web Audio synth percussion sounds (kick, snare, hat, clap, tom, zap, blip, sweep) for the DelugeUI pad grid on `/songs/[slug]` pages. Velocity-to-glow mapping |
 | `audioVisualizer.ts` | Canvas-based audio visualizer using `AnalyserNode` — frequency bars (gold/teal) when music plays, ambient wave when idle. Used on home page below the Deluge grid |
 | `homeAudio.ts` | Singleton `homeAudio` — the site-wide `<audio>` player + Web Audio FX chain (filter, reverb, delay, analyser), song list, MediaSession wiring. Shared by the home page, the mini-player in `BaseLayout`, and `/songs/[slug]`. Also emits the song analytics events |
+| `deckFit.ts` | `deckScale()` — how far the 900px Deluge shrinks to fit the window; used by `DelugeUI` and, with `fitDeck()`, inlined into the page by `DelugeDeck.astro` so the first paint is already the right size. Both must stay self-contained (their source text is shipped) |
 | `padLayout.ts` | `phoneCell(row, col)` — where each home-page drum pad sits on a phone (≤520px), or null if hidden. Phones show 8 of 16 velocities per sound so pads stay over the 24px touch minimum |
 | `screenGuard.ts` | `shouldSyncScreen(state)` — decides whether the DelugeUI screen may revert to song info, or is currently claimed by a held knob value or a hovered pad |
 | `errors.ts` | `errorMessage(thrown, fallback)` and `isAbortError(thrown)` — narrow an `unknown` caught value without `any` |
@@ -198,9 +203,10 @@ per audio file for shareable song links.
   `pyproject.toml` and `thresholds.lines` in `web/vitest.config.ts`. Raise them as coverage
   grows; never lower one to make a change pass. Write the missing tests.
 - **Lighthouse floor** — `.github/workflows/lighthouse.yml` (PRs that touch `web/`) builds the site
-  and runs `web/scripts/lighthouse.ts dist`: 95 in performance, accessibility and best practices on
+  and runs `web/scripts/lighthouse.ts dist`: the floors in its `FLOORS` (performance 98, accessibility 100, best practices 96) on
   the home page, median of 3 mobile runs after a warm-up. Same locally: `just web-lighthouse`. The
-  script is a copy of tarn's; keep them in step. Never lower the floor, fix the page.
+  script is a copy of tarn's; keep them in step. Never lower a floor, fix the page. Best practices is 96, not 100, because
+  the Umami script is refused on some machines, which logs a console error; CI scores 100.
 - **Svelte component testing** — `@testing-library/svelte` + `@sveltejs/vite-plugin-svelte`
   (already a transitive dep via `@astrojs/svelte`) are wired into `web/vitest.config.ts`.
   Two non-obvious pieces were required to make `.svelte` files importable in tests at all:
