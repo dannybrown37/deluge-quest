@@ -91,7 +91,7 @@ web-lint:
 
 # Type-check the web frontend (Svelte components + TypeScript)
 web-typecheck:
-  cd web && npx svelte-check --tsconfig ./tsconfig.json
+  cd web && npx svelte-check --tsgo --tsconfig ./tsconfig.json
 
 # Run web frontend tests
 web-test:
@@ -238,7 +238,7 @@ check:
   run_step "pyright"          uv run pyright || failed=1
   run_step "pytest + floor"   uv run pytest tests/ -v --cov || failed=1
   run_step "biome lint"       bash -c 'cd web && npm run lint' || failed=1
-  run_step "svelte-check"     bash -c 'cd web && npx svelte-check --tsconfig ./tsconfig.json' || failed=1
+  run_step "svelte-check"     bash -c 'cd web && npx svelte-check --tsgo --tsconfig ./tsconfig.json' || failed=1
   run_step "vitest + floor"   bash -c 'cd web && npm run coverage' || failed=1
   printf "\n\033[1m─── Summary ───\033[0m\n"
   for r in "${results[@]}"; do echo -e "$r"; done
