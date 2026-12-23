@@ -46,7 +46,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx astro sync
-      - run: npx svelte-check --tsconfig ./tsconfig.json
+      - run: npx svelte-check --tsgo --tsconfig ./tsconfig.json
       # Fails if line coverage drops below the floor in vitest.config.ts.
       - run: npm run coverage
       - run: npm run build

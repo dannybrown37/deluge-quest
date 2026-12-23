@@ -18,7 +18,7 @@ Run from this directory:
 | `npm run lint`     | ESLint over `.ts`/`.svelte`/`.astro`                   |
 | `npm test`         | Run the Vitest suite                                   |
 | `npm run coverage` | Run it with coverage; fails below the line floor        |
-| `npx tsc --noEmit` | Type-check                                             |
+| `npm run check`    | Type-check                                             |
 
 Prefer `just` from the repo root (`just web-dev`, `just web-build`, `just check`) — it wires
 these up alongside the Python side.

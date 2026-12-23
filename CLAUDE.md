@@ -396,5 +396,8 @@ No existing tool does Deluge → sheet music. Nearest peers:
 - No comments unless explaining a non-obvious "why".
 - Both type checks are strict: pyright (`typeCheckingMode = "strict"`) and svelte-check. biome
   rejects `any`; catch blocks use `errorMessage()` / `isAbortError()` from `web/src/lib/errors.ts`.
+- `svelte-check --tsgo` checks with TypeScript 7 (`@typescript/native`), reading `.svelte` files through the
+  `contentMappers` entry in `web/tsconfig.json`. `typescript` is an alias of TypeScript 6, because
+  `@astrojs/svelte` does not accept 7 yet.
 - `typings/mido/` is a hand-written stub (mido ships no types) — extend it when using more of mido.
 - TypeScript in `web/src/lib/` carries explicit types at module boundaries.
