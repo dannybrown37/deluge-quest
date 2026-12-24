@@ -40,7 +40,7 @@
     "@typescript/native": "npm:typescript@^7.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "fake-indexeddb": "6.2.8",
-    "happy-dom": "^20.13.2",
+    "happy-dom": "^21.0.4",
     "pyodide": "314.0.7",
     "svelte-check": "^4.8.1",
     "vitest": "^5.0.0"
